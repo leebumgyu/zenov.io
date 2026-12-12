@@ -36,12 +36,102 @@ function ritualCards(){return `<div class="hero-grid"><button class="ritual-card
 function todayView(){let n=nextAlarm(),c=getCh(cfg.featured),days=range(7).filter(x=>activeDays().has(x)).length;return `<div class="welcome"><div><div class="eyebrow">YOUR DAILY LONGEVITY / 01</div><h1>${new Date().getHours()<12?'Good morning.':new Date().getHours()<18?'Make today count.':'Unwind your day.'}</h1><p>${L(E(cfg.notice),'Small daily actions. A healthier rhythm.')}</p></div><span class="badge">WEB BETA 7.3</span></div><button class="alarmcard" data-nav="alarm"><div><div class="eyebrow">NEXT ALARM · ${L('화면 켜짐 전용','Foreground only')}</div><span class="alarm-time">${n?hm(n):E(s.alarm.time)}</span><small>${n?E(n.toLocaleDateString(s.lang==='ko'?'ko-KR':'en-US',{weekday:'long',month:'short',day:'numeric'})):L('알람 꺼짐 / 설정하기','Alarm off / Set up')}</small></div><span class="alarm-icon">◷</span></button><div class="grid3">${metric('SLEEP',s.sleep[today()]?.hours??'—',L('시간','hours'))}${metric('MOVE',min(total('move',today())),L('분','min'))}${metric('STREAK',streak(),L('일','days'))}</div><div class="sectionhead"><div><div class="eyebrow">01 / DAILY RITUAL</div><h2>${L('오늘의 아침 루틴','Choose your ritual.')}</h2></div><button class="textlink" data-nav="guide">${L('오늘의 추천','Daily guide')} ↗</button></div>${ritualCards()}${!s.profile?`<div class="card spread"><div><h3>${L('나만의 루틴을 설계하세요','Make it yours')}</h3><small>${L('목표와 시간 설정 · 계정 불필요','Goals and duration · No account required')}</small></div>${btn('onboard',L('시작','Set up'))}</div>`:`<div class="card spread"><div><h3>${L('나의 기본 루틴','My preferred ritual')}</h3><small>${E(s.profile.mode==='mind'?'Meditate':'Move')} · ${s.profile.minutes} min ${L('목표','goal')}</small></div><button class="btn subtle" data-nav="${s.profile.mode==='mind'?'meditate':'move'}">${L('열기','Open')}</button></div>`}<button class="bookcard" data-act="chapter" data-id="${E(c.id)}">${cover()}<div><div class="eyebrow">02 / TODAY'S longevity</div><h3>${E(chTitle(c))}</h3><small>Read · Listen · Watch · Practice</small></div><span style="margin-left:auto">↗</span></button><div class="grid2"><div class="card"><div class="eyebrow">MY RHYTHM</div><h2>${days}/7 ${L('일','days')}</h2><div class="track"><i style="width:${days/7*100}%"></i></div><button class="textlink" data-nav="rhythm">${L('실천기록 보기','View progress')} ↗</button></div><div class="card"><div class="eyebrow">MUSIC HEALING</div><h3>${L('음악으로 나만의 리듬','Find your sound')}</h3><p>${L('8차크라 · 힐링 · K-POP 공식 링크','8 chakra sounds · Healing · Official K-pop links')}</p><button class="textlink" data-nav="music">${L('음악 열기','Explore sound')} ↗</button></div></div><div class="notice">${L('웹 베타에서는 일반 휴대전화 알람을 함께 설정하세요. 잠금 화면·앱 종료 상태의 정각 알람은 보장되지 않습니다.','Use your phone’s built-in alarm too. Exact alarms when locked or closed are not guaranteed.')}</div>`;}
 function ritualView(){return `<div class="eyebrow">RITUAL / CHOOSE YOUR PATH</div><h1>${L('몸과 마음의 시간','Time for you.')}</h1>${ritualCards()}<div class="grid2"><div class="card"><h3>Music Healing</h3><p>${L('8가지 전용 음원과 공식 음악 링크','8 ambient tracks and official music links')}</p>${btn('nav',L('음악','Sound'),'data-to="music"','subtle')}</div><div class="card"><h3>Recovery</h3><p>${L('편안한 호흡, 수면 준비 및 휴식','Gentle breathing and evening recovery')}</p>${btn('nav',L('회복','Recover'),'data-to="recover"','subtle')}</div></div>`;}
 function meditateView(){return `<div class="eyebrow">DNA HEALING / DHARMA 8</div><h1>Awaken your mind.</h1><p>${L('8단계 수행을 하나씩 선택하거나 25분 전체 수행을 시작합니다.','Choose a chakra or start the full 25-minute sequence.')}</p><div class="card spread"><div><h3>${L('8차크라 통합 수행','Eight chakra sequence')}</h3><small>25 MIN · ${L('단계별 자동 음악 전환','Sequential sound tracks')}</small></div>${btn('full',L('전체 시작','Start all'))}</div><div class="list">${CHAKRA.map((x,i)=>{let c=getCh('chakra0'+(i+1));return `<div class="list-item"><div class="thumb" style="--accent:${x[1]}"></div><div class="detail"><div class="eyebrow">0${i+1} / ${x[2]}</div><h3>${E(chTitle(c))}</h3><p>${x[0]} · ${c.duration/60} min</p><div class="row">${btn('chapter',L('수행법','Method'),`data-id="${c.id}"`,'subtle')}${btn('single',L('시작','Play'),`data-id="${c.id}"`)}</div></div></div>`;}).join('')}</div><div class="notice">${L('차크라 명상은 상징적 웰니스 수행입니다. DNA 치료나 생물학적 변화 측정 기능이 아닙니다. 호흡을 억지로 조절하지 마세요.','Chakra practice is symbolic wellness, not DNA treatment. Breathe comfortably without forcing your breath.')}</div>`;}
-function moveView(){return `<div class="eyebrow">LONGEVITY / BODY & ENDURANCE</div><h1>Move your body.</h1><p>${L('편안한 범위에서 움직이고, 실제 수행시간만 기록합니다.','Move within your comfort range and record actual practice time.')}</p><div class="list">${PROGRAMS.map(p=>`<div class="list-item"><div class="detail"><div class="eyebrow">${p.en} · ${p.steps.reduce((a,x)=>a+x[1],0)} MIN</div><h3>${L(p.ko,p.en)}</h3><p>${L('단계별 안내 · 휴식 · 건너뛰기','Step-by-step guide · Rest · Skip')}</p></div>${btn('program',L('시작','Start'),`data-id="${p.id}"`)}</div>`).join('')}</div><div class="card"><h3>${L('지구력 자기기록','Endurance journal')}</h3><p>${L('이미 완료한 걷기·자전거 활동을 기록합니다. 타이머 기록과 중복 등록하지 마세요.','Record completed walking or cycling. Avoid duplicate entries.')}</p><form id="enduranceForm"><div class="grid2"><label class="field">${L('날짜','Date')}<input type="date" name="day" max="${today()}" value="${today()}" required></label><label class="field">${L('활동','Activity')}<select name="kind"><option value="walk">${L('걷기','Walking')}</option><option value="bike">${L('자전거','Cycling')}</option><option value="other">${L('기타','Other')}</option></select></label><label class="field">${L('시간(분)','Minutes')}<input type="number" name="minutes" min="1" max="600" required></label><label class="field">${L('거리(m, 선택)','Distance (m, optional)')}<input type="number" name="distance" min="0" max="1000000"></label></div><label class="field">${L('체감강도 0–10 (선택)','Perceived effort 0–10 (optional)')}<input type="number" name="rpe" min="0" max="10"></label><button class="btn">${L('저장','Save')}</button></form></div><div class="notice">${L('통증, 어지럼, 가슴 불편 또는 심한 숨참이 있으면 중단하세요. 재활 및 경기 복귀 판단은 전문가에게 문의하세요.','Stop if you feel pain, dizziness, chest discomfort or severe breathlessness. Rehabilitation decisions require a qualified professional.')}</div>`;}
+// The Move screen and chapter 1 share the same local films and guidance.
+const fifeGuide = 'https://www.nhsfife.org/services/all-services/patient-advice/stage-two-exercises-for-your-tummy-muscles/';
+const matFilms = [
+  {
+    file: 'knee-open', seconds: 14,
+    name: ['무릎 좌우로 벌리기', 'Bent knee fall outs'],
+    area: ['고관절 · 골반', 'Hips and pelvis'],
+    purpose: ['고관절을 움직이는 동안 배에 가볍게 힘을 주고 골반을 안정적으로 유지하는 연습입니다.', 'Practice keeping your pelvis still as you move one hip at a time.'],
+    cue: ['두 발을 모아 바닥에 둡니다. 한쪽 무릎만 바깥으로 조금 열었다가 돌아오세요. 반대쪽도 같은 방법으로 해보세요.', 'Keep both feet together on the floor. Let one knee open a little to the side, bring it back, then switch sides.'],
+    source: fifeGuide + '#bent-knee-fall-outs'
+  },
+  {
+    file: 'knee-hug', seconds: 16,
+    name: ['한쪽 무릎을 가슴으로 당기기', 'Single knee hug'],
+    area: ['허리 아래', 'Lower back'],
+    purpose: ['한쪽 무릎을 몸에 가까이 당기면 허리 아래쪽이 부드럽게 늘어나는 느낌이 들 수 있습니다.', 'You may feel a gentle stretch in your lower back as you draw one knee closer.'],
+    cue: ['한 발은 바닥에 둡니다. 반대쪽 무릎을 두 손으로 감싸 가슴 쪽으로 살며시 당겼다가 내려놓으세요. 양쪽을 번갈아 합니다.', 'Keep one foot on the floor. Gently hug the other knee toward your chest, lower the foot and switch sides.'],
+    source: 'https://www.southtees.nhs.uk/resources/single-knee-hug/'
+  },
+  {
+    file: 'bridge', seconds: 16,
+    name: ['엉덩이 들어 올리기', 'Glute bridge'],
+    area: ['엉덩이 근육', 'Glutes'],
+    purpose: ['브리지는 엉덩이 근육을 사용해 고관절을 펴는 힘을 기르는 운동입니다.', 'Practice extending your hips by engaging and strengthening your glutes.'],
+    cue: ['양팔을 몸 옆에 두고 발바닥으로 바닥을 누르세요. 허리를 과하게 꺾지 않고 엉덩이를 천천히 들었다가 내립니다.', 'Rest your arms at your sides and press through your feet. Slowly lift and lower your hips without arching your lower back.'],
+    source: fifeGuide + '#bridge'
+  },
+  {
+    file: 'pelvic-tilt', seconds: 14,
+    name: ['골반 기울이기', 'Pelvic tilt'],
+    area: ['골반 · 허리 아래', 'Pelvis and lower back'],
+    purpose: ['골반을 조금씩 기울이며 허리 아래쪽의 움직임을 느끼고 조절하는 연습입니다.', 'Practice sensing and controlling small movements in your pelvis and lower back.'],
+    cue: ['엉덩이는 바닥에 둡니다. 편하게 숨을 쉬면서 허리와 바닥 사이의 틈을 살짝 줄였다가 천천히 풀어주세요.', 'Keep your hips on the floor. Breathe freely as you gently narrow the gap under your lower back, then slowly release.'],
+    source: 'https://www.southtees.nhs.uk/resources/pelvic-tilt/'
+  }
+];
+let matSelection = 0, matRepeat = false;
+function matDescription(film) {
+  return `<div class="mat-target"><strong>${E(L(...film.area))}</strong><p>${E(L(...film.purpose))}</p></div>
+    <p class="mat-cue">${E(L(...film.cue))}</p>
+    <a class="textlink" href="${E(film.source)}" target="_blank" rel="noopener noreferrer">${L('NHS 자세 안내', 'NHS exercise guide')} ↗</a>`;
+}
+function matGuide() {
+  const film = matFilms[matSelection];
+  return `<section class="card mat-guide" aria-labelledby="mat-heading">
+    <div class="mat-heading">
+      <div><div class="eyebrow">WATCH / ZENOV 3D</div><h2 id="mat-heading">${L('누워서 하는 운동','Lying down exercises')}</h2></div>
+      <label class="mat-repeat"><input type="checkbox" id="matRepeat" ${matRepeat?'checked':''}>${L('반복 재생','Loop')}</label>
+    </div>
+    <p class="mat-safety">${L('등을 대고 누워 두 무릎을 세우세요. 통증이나 불편함이 생기면 멈추세요.','Lie on your back with both knees bent. Stop if you feel pain or discomfort. Video cues are in Korean.')}</p>
+    <div class="mat-stage">
+      <video id="matVideo" controls playsinline muted preload="none" ${matRepeat?'loop':''}
+        aria-label="${E(L(...film.name))}" aria-describedby="matDetails"
+        poster="${E(asset(film.file+'.jpg'))}" src="${E(asset(film.file+'.mp4'))}"></video>
+      <div class="mat-options" role="group" aria-label="${L('동작별 영상 재생','Play an exercise video')}">
+        ${matFilms.map((item,i)=>`<button type="button" data-film="${i}" aria-pressed="${i===matSelection}"
+          aria-label="${E(L(...item.name))} · ${L('영상 재생','Play video')}">
+          <span class="mat-index">0${i+1}</span>
+          <span class="mat-name">${E(L(...item.name))}<small>${E(L(...item.area))} · ${item.seconds}${L('초','s')}</small></span>
+          <svg viewBox="0 0 20 20" width="19" height="19" fill="currentColor" aria-hidden="true"><path d="M5 3.7a.8.8 0 0 1 1.2-.69l10.2 6.3a.8.8 0 0 1 0 1.38L6.2 17a.8.8 0 0 1-1.2-.7Z"/></svg>
+        </button>`).join('')}
+      </div>
+    </div>
+    <div id="matDetails" aria-live="polite">${matDescription(film)}</div>
+  </section>`;
+}
+$('view').addEventListener('change',e=>{
+  if(e.target.id==='matRepeat') $('matVideo').loop = matRepeat = e.target.checked;
+});
+$('view').addEventListener('click',e=>{
+  const button=e.target.closest('button[data-film]');
+  if(!button) return;
+  const video=$('matVideo'), index=Number(button.dataset.film), film=matFilms[index];
+  if(!video || !film) return;
+  if(index!==matSelection || video.error){
+    matSelection=index;
+    video.poster=asset(film.file+'.jpg');
+    video.src=asset(film.file+'.mp4');
+    video.setAttribute('aria-label', L(...film.name));
+    $('matDetails').innerHTML=matDescription(film);
+    button.parentElement.querySelectorAll('[data-film]').forEach(el=>el.setAttribute('aria-pressed',String(el===button)));
+  }else if(video.readyState) video.currentTime=0;
+  video.play().catch(error=>{
+    if(error.name!=='AbortError') toast(L('영상을 재생할 수 없습니다. 아래 NHS 자세 안내를 확인하세요.','Video unavailable. See the NHS guide below.'));
+  });
+  if(video.getBoundingClientRect().top < document.querySelector('.topbar').getBoundingClientRect().bottom){
+    video.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  }
+});
+
+function moveView(){return `<div class="eyebrow">LONGEVITY / BODY & ENDURANCE</div><h1>Move your body.</h1>${matGuide()}<h2>${L('운동 프로그램','Workout programs')}</h2><p>${L('편안한 범위에서 움직이고, 실제 수행시간만 기록합니다.','Move within your comfort range and record actual practice time.')}</p><div class="list">${PROGRAMS.map(p=>`<div class="list-item"><div class="detail"><div class="eyebrow">${p.en} · ${p.steps.reduce((a,x)=>a+x[1],0)} MIN</div><h3>${L(p.ko,p.en)}</h3><p>${L('단계별 안내 · 휴식 · 건너뛰기','Step-by-step guide · Rest · Skip')}</p></div>${btn('program',L('시작','Start'),`data-id="${p.id}"`)}</div>`).join('')}</div><div class="card"><h3>${L('지구력 자기기록','Endurance journal')}</h3><p>${L('이미 완료한 걷기·자전거 활동을 기록합니다. 타이머 기록과 중복 등록하지 마세요.','Record completed walking or cycling. Avoid duplicate entries.')}</p><form id="enduranceForm"><div class="grid2"><label class="field">${L('날짜','Date')}<input type="date" name="day" max="${today()}" value="${today()}" required></label><label class="field">${L('활동','Activity')}<select name="kind"><option value="walk">${L('걷기','Walking')}</option><option value="bike">${L('자전거','Cycling')}</option><option value="other">${L('기타','Other')}</option></select></label><label class="field">${L('시간(분)','Minutes')}<input type="number" name="minutes" min="1" max="600" required></label><label class="field">${L('거리(m, 선택)','Distance (m, optional)')}<input type="number" name="distance" min="0" max="1000000"></label></div><label class="field">${L('체감강도 0–10 (선택)','Perceived effort 0–10 (optional)')}<input type="number" name="rpe" min="0" max="10"></label><button class="btn">${L('저장','Save')}</button></form></div><div class="notice">${L('통증, 어지럼, 가슴 불편 또는 심한 숨참이 있으면 중단하세요. 재활 및 경기 복귀 판단은 전문가에게 문의하세요.','Stop if you feel pain, dizziness, chest discomfort or severe breathlessness. Rehabilitation decisions require a qualified professional.')}</div>`;}
 function videoFor(c){return c.track==='dna'?'breathe':'walk';}
 function mediaFor(c,kind){const f=c.media?.[kind];if(typeof f==='string'&&/^assets\/[A-Za-z0-9_-]+\.(mp3|wav|m4a|ogg|mp4|webm)$/.test(f))return asset(f.slice(7));return asset(kind==='audio'?trackFor(c):videoFor(c)+'.mp4');}
 function asset(name){return window.ZENOV_EMBED?.[name]||`assets/${name}`;}
 function trackFor(c){return isChakra(c)?c.id+'.mp3':c.track==='dna'?'dawn.mp3':'stride.mp3';}
-function chapterView(){let c=getCh(chapterId),links=(cfg.musicLinks||[]).filter(x=>x.chapter===c.id);return `<button class="textlink" data-nav="bible">← ${L('longevity 목록','Back to longevity')}</button><div class="eyebrow">longevity / ${E(c.id.toUpperCase())}</div><h1 style="font-size:clamp(36px,5vw,54px)">${E(chTitle(c))}</h1><p>${E(c.titleEn||'')} · ${cfg.book.status==='published'?L('발행 원고','Published edition'):L('예시 콘텐츠','Preview content')}</p><div class="row">${btn('single',L('실천 시작','Practice'),`data-id="${c.id}"`)}${btn('bookmark',s.marks.includes(c.id)?L('북마크 해제','Unsave'):L('북마크','Bookmark'),`data-id="${c.id}"`,'subtle')}</div><div class="card"><div class="eyebrow">READ</div><p class="reader">${E(c.reading)}</p>${s.lang==='en'?'<p class="small">English full-text edition is not yet available. Korean preview text is shown.</p>':''}<h3>${L('수행법','Practice method')}</h3><ol class="steps">${c.steps.map(x=>`<li>${E(x)}</li>`).join('')}</ol><p class="small">${E(c.alternative)}</p>${btn('read',s.reads.includes(c.id)?L('읽기 기록됨','Read recorded'):L('읽기 완료','Mark as read'),`data-id="${c.id}"`,'subtle')}</div><div class="card"><div class="eyebrow">LISTEN / SOUND</div><h3>${isChakra(c)?CHAKRA[Number(c.id.slice(-2))-1][0]:L('아침 앰비언트','Morning ambient')}</h3><audio controls loop preload="none" src="${E(mediaFor(c,'audio'))}"></audio>${btn('speak',L('한국어 음성 읽기','Read aloud (Korean)'),`data-id="${c.id}"`,'subtle')}<small>${L('기기 음성 합성 지원 시 사용 · 자체 제작 반복형 예시 음원','Device speech support required · Original looping preview audio')}</small></div><div class="card"><div class="eyebrow">WATCH</div><h3>${L('기본 안내 영상','Basic guide video')}</h3><video class="media" controls playsinline preload="none" src="${E(mediaFor(c,'video'))}"></video><small>${L('공통 예시 영상 · 각 장의 정식 전문 영상은 준비 중','Shared preview guide · Dedicated chapter videos are pending')}</small></div>${links.length?`<div class="card"><h3>${L('연결 음악','Linked music')}</h3>${links.map(m=>externalTrack(m)).join('')}</div>`:''}<div class="card"><h3>${L('독서 메모','Reading notes')}</h3><form id="noteForm"><textarea name="note" maxlength="2000" class="search" placeholder="${L('이 기기에만 저장됩니다','Stored on this device')}">${E(s.notes[c.id]||'')}</textarea><button class="btn subtle">${L('메모 저장','Save note')}</button></form></div>`;}
+function chapterView(){let c=getCh(chapterId),links=(cfg.musicLinks||[]).filter(x=>x.chapter===c.id);return `<button class="textlink" data-nav="bible">← ${L('longevity 목록','Back to longevity')}</button><div class="eyebrow">longevity / ${E(c.id.toUpperCase())}</div><h1 style="font-size:clamp(36px,5vw,54px)">${E(chTitle(c))}</h1><p>${E(c.titleEn||'')} · ${cfg.book.status==='published'?L('발행 원고','Published edition'):L('예시 콘텐츠','Preview content')}</p><div class="row">${btn('single',L('실천 시작','Practice'),`data-id="${c.id}"`)}${btn('bookmark',s.marks.includes(c.id)?L('북마크 해제','Unsave'):L('북마크','Bookmark'),`data-id="${c.id}"`,'subtle')}</div><div class="card"><div class="eyebrow">READ</div><p class="reader">${E(c.reading)}</p>${s.lang==='en'?'<p class="small">English full-text edition is not yet available. Korean preview text is shown.</p>':''}<h3>${L('수행법','Practice method')}</h3><ol class="steps">${c.steps.map(x=>`<li>${E(x)}</li>`).join('')}</ol><p class="small">${E(c.alternative)}</p>${btn('read',s.reads.includes(c.id)?L('읽기 기록됨','Read recorded'):L('읽기 완료','Mark as read'),`data-id="${c.id}"`,'subtle')}</div><div class="card"><div class="eyebrow">LISTEN / SOUND</div><h3>${isChakra(c)?CHAKRA[Number(c.id.slice(-2))-1][0]:L('아침 앰비언트','Morning ambient')}</h3><audio controls loop preload="none" src="${E(mediaFor(c,'audio'))}"></audio>${btn('speak',L('한국어 음성 읽기','Read aloud (Korean)'),`data-id="${c.id}"`,'subtle')}<small>${L('기기 음성 합성 지원 시 사용 · 자체 제작 반복형 예시 음원','Device speech support required · Original looping preview audio')}</small></div>${c.id==='ch01'?matGuide():`<div class="card"><div class="eyebrow">WATCH</div><h3>${L('기본 안내 영상','Basic guide video')}</h3><video class="media" controls playsinline preload="none" src="${E(mediaFor(c,'video'))}"></video><small>${L('공통 예시 영상 · 각 장의 정식 전문 영상은 준비 중','Shared preview guide · Dedicated chapter videos are pending')}</small></div>`}${links.length?`<div class="card"><h3>${L('연결 음악','Linked music')}</h3>${links.map(m=>externalTrack(m)).join('')}</div>`:''}<div class="card"><h3>${L('독서 메모','Reading notes')}</h3><form id="noteForm"><textarea name="note" maxlength="2000" class="search" placeholder="${L('이 기기에만 저장됩니다','Stored on this device')}">${E(s.notes[c.id]||'')}</textarea><button class="btn subtle">${L('메모 저장','Save note')}</button></form></div>`;}
 const recommendedBooks = [
   [7, '힐링', 'Healing', '호흡의 기술', 'Breath', '제임스 네스터', 'James Nestor', '호흡 습관을 돌아보고 호흡·명상 루틴과 연결해 보세요.', 'Reflect on your breathing habits as you practice breathing and meditation.', 'https://www.yes24.com/product/goods/97390528'],
   [14, '운동', 'Exercise', '슈퍼 휴먼', 'Super Human', '데이브 아스프리', 'Dave Asprey', '저자의 경험을 읽고 운동 전후의 회복과 수면 습관을 돌아보세요.', 'Read the author’s personal account and reflect on recovery and sleep around exercise.', 'https://www.yes24.com/product/goods/95802170'],
@@ -143,7 +233,7 @@ document.addEventListener('submit',e=>{let f=e.target;if(!['profileForm','alarmF
     case 'challengeForm':if(s.challenge&&!confirm(L('기존 챌린지를 변경할까요?','Replace your challenge?')))return;s.challenge={start:today(),days:Number(x.get('days'))};break;case 'sleepForm':s.sleep[today()]={hours:Number(x.get('hours')),bed:x.get('bed')};break;case 'feedbackForm':s.feedback.push({rating:Number(x.get('rating')),area:x.get('area')});break;case 'enduranceForm':{let row={day:x.get('day'),kind:x.get('kind'),minutes:Number(x.get('minutes')),distance:x.get('distance')===''?null:Number(x.get('distance')),rpe:x.get('rpe')===''?null:Number(x.get('rpe')),source:'self_report'};if(s.endurance.some(r=>JSON.stringify(r)===JSON.stringify(row))){toast(L('동일 기록이 있습니다.','Duplicate record.'));return;}s.endurance.push(row);break;}}save();render();toast(L('이 기기에 저장했습니다.','Saved on this device.'));});
 document.addEventListener('input',e=>{if(e.target.id==='searchBook'){query=e.target.value;let pos=e.target.selectionStart;let html=bibleView();let t=document.createElement('template');t.innerHTML=html;$('chapterList').innerHTML=t.content.querySelector('#chapterList').innerHTML;e.target.focus();try{e.target.setSelectionRange(pos,pos);}catch{}}});
 // Refresh published content only. No personal data is ever sent.
-async function refreshContent(){if(location.protocol==='file:')return;try{let r=await fetch('content.json',{cache:'no-cache',credentials:'omit'});if(!r.ok)return;let c=await r.json();if(!c||!Number.isInteger(c.revision)||!Array.isArray(c.book?.chapters)||c.book.chapters.length<22||!Array.isArray(c.clock)||c.clock.length!==8||!cfg.book.chapters.every(x=>c.book.chapters.some(y=>y.id===x.id)))return;c.musicLinks=z72ValidateMusic(c.musicLinks||[],c.book.chapters.map(x=>x.id));cfg=c;chapters=c.book.chapters;s.configRevision=c.revision;if(page!=='session')render();}catch{}}
+async function refreshContent(){if(location.protocol==='file:')return;try{let r=await fetch('content.json',{cache:'no-cache',credentials:'omit'});if(!r.ok)return;let c=await r.json();if(!c||!Number.isInteger(c.revision)||!Array.isArray(c.book?.chapters)||c.book.chapters.length<22||!Array.isArray(c.clock)||c.clock.length!==8||!cfg.book.chapters.every(x=>c.book.chapters.some(y=>y.id===x.id)))return;c.musicLinks=z72ValidateMusic(c.musicLinks||[],c.book.chapters.map(x=>x.id));cfg=c;chapters=c.book.chapters;s.configRevision=c.revision;if(page!=='session'&&!$('matVideo')?.currentSrc)render();}catch{}}
 if(location.protocol!=='file:'&&'serviceWorker'in navigator){navigator.serviceWorker.register('./sw.js').then(reg=>{if(reg.waiting)updateWorker=reg.waiting;reg.addEventListener('updatefound',()=>{let worker=reg.installing;worker?.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller){updateWorker=worker;if(page!=='session'){$('view').insertAdjacentHTML('afterbegin',`<div class="card spread"><span>${L('새 버전이 준비되었습니다.','Update available.')}</span>${btn('update',L('업데이트','Update'))}</div>`);}}});});}).catch(()=>{});let reload=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(updateWorker&&!reload){reload=true;location.reload();}});}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&session?.started){pauseSession();if(page==='session')render();}});
 openHash();refreshContent();

@@ -1,6 +1,7 @@
 /* Offline public content only. No admin, research, accounts or API caching. */
-const CACHE='zenov-public-v73-4';
-const FILES=['index.html','app.html','privacy.html','style.css','app.js','content.js','content.json','music-links.js','manifest.webmanifest','icon-192.png','icon-512.png','assets/zenov-logo.png','assets/dawn.mp3','assets/stride.mp3','assets/breathe.mp4','assets/walk.mp4',...Array.from({length:8},(_,i)=>'assets/chakra0'+(i+1)+'.mp3')];
+const CACHE='zenov-public-v73-5';
+const FILMS=['knee-open','knee-hug','bridge','pelvic-tilt'].flatMap(id=>['mp4','jpg'].map(ext=>`assets/${id}.${ext}`));
+const FILES=[...FILMS,'index.html','app.html','privacy.html','style.css','app.js','content.js','content.json','music-links.js','manifest.webmanifest','icon-192.png','icon-512.png','assets/zenov-logo.png','assets/dawn.mp3','assets/stride.mp3','assets/breathe.mp4','assets/walk.mp4',...Array.from({length:8},(_,i)=>'assets/chakra0'+(i+1)+'.mp3')];
 const BASE=new URL('./',self.location.href);const ALLOW=new Set(FILES.map(x=>new URL(x,BASE).href));
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(x=>new URL(x,BASE).href)))));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('zenov-public-v73-')&&k!==CACHE)await caches.delete(k);await self.clients.claim();})()));
