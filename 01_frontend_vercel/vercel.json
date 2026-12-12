@@ -1,8 +1,13 @@
 {
-  "rewrites": [
+  "routes": [
     {
-      "source": "/api/(.*)",
-      "destination": "https://api.zenov.io/api/$1"
+      "src": "^/life/sw\\.js$",
+      "dest": "/maintenance-sw.js",
+      "headers": { "Cache-Control": "no-store" }
+    },
+    {
+      "src": "^/(?!api/site-offline$).*$",
+      "dest": "/api/site-offline"
     }
   ]
 }
