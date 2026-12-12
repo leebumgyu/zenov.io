@@ -1,5 +1,5 @@
 {
-  "revision": 1,
+  "revision": 2,
   "notice": "매일의 작은 실천이 만드는 건강한 삶.",
   "clock": [
     "06:30",
@@ -23,10 +23,10 @@
   "book": {
     "schemaVersion": 1,
     "bookId": "longevity-bible",
-    "edition": "PREVIEW-03",
+    "edition": "PREVIEW-04 · 14 CHAPTER MEDIA",
     "status": "preview",
     "title": "longevity",
-    "note": "출간 전 예시 콘텐츠입니다. 8단계 명칭과 순서는 제공된 달마·차크라 수행 기획을 적용했습니다. 세부 수행 안내는 검토용 초안입니다. DNA HEALING은 웰니스 프로그램 명칭이며 DNA 복구 또는 치료를 의미하지 않습니다.",
+    "note": "출간 전 예시 콘텐츠입니다. 8단계 명칭과 순서는 제공된 달마·차크라 수행 기획을 적용했습니다. 세부 수행 안내는 검토용 초안입니다. DNA HEALING은 웰니스 프로그램 명칭이며 DNA 복구 또는 치료를 의미하지 않습니다. 1·2단계 14개 장 전용 영상과 자체 음악은 교육용 시안이며 전문가 검토 전입니다.",
     "chapters": [
       {
         "id": "ch01",
@@ -43,7 +43,29 @@
         ],
         "alternative": "앉아서 발목 움직이기 또는 오늘은 휴식",
         "metric": "활동 시간",
-        "unit": "초"
+        "unit": "초",
+        "media": {
+          "video": "media/level01/ch01/ZENOV_CH01_Video_Ambient.mp4",
+          "silent": "media/level01/ch01/ZENOV_CH01_Video.mp4",
+          "audio": "media/level01/ch01/CH01_Original_Ambient.mp3",
+          "poster": "media/level01/ch01/CH01_preview.png"
+        },
+        "mediaSeconds": 32,
+        "referenceLinks": [
+          {
+            "title": "NHS 의자 운동",
+            "url": "https://www.nhs.uk/live-well/exercise/sitting-exercises/",
+            "playback": "external"
+          },
+          {
+            "title": "NHS 걷기",
+            "url": "https://www.nhs.uk/live-well/exercise/walking-for-health/",
+            "playback": "external"
+          }
+        ],
+        "musicLinks": [],
+        "foodGuide": null,
+        "foodSuggestion": null
       },
       {
         "id": "ch02",
@@ -60,7 +82,34 @@
         ],
         "alternative": "가벼운 호흡 또는 휴식",
         "metric": "활동 시간",
-        "unit": "초"
+        "unit": "초",
+        "media": {
+          "video": "media/level01/ch02/ZENOV_CH02_Video_Ambient.mp4",
+          "silent": "media/level01/ch02/ZENOV_CH02_Video.mp4",
+          "audio": "media/level01/ch02/CH02_Original_Ambient.mp3",
+          "poster": "media/level01/ch02/01_shoulder_shrug_preview.png"
+        },
+        "mediaSeconds": 18,
+        "referenceLinks": [
+          {
+            "title": "Jo Deluk 의자 운동",
+            "url": "https://www.youtube.com/watch?v=tyYfIsMiXj8",
+            "playback": "external"
+          },
+          {
+            "title": "Tai Chi 의자 운동",
+            "url": "https://www.youtube.com/watch?v=KSE8HJ8hK5E",
+            "playback": "external"
+          },
+          {
+            "title": "Jo Deluk 아침 운동",
+            "url": "https://www.youtube.com/watch?v=irzzT7QOGLk",
+            "playback": "external"
+          }
+        ],
+        "musicLinks": [],
+        "foodGuide": null,
+        "foodSuggestion": null
       },
       {
         "id": "ch03",
@@ -77,7 +126,34 @@
         ],
         "alternative": "의자에 앉아서 발을 번갈아 들기 또는 휴식",
         "metric": "활동 시간",
-        "unit": "초"
+        "unit": "초",
+        "media": {
+          "video": "media/level01/ch03/ZENOV_CH03_Video_Ambient.mp4",
+          "silent": "media/level01/ch03/ZENOV_CH03_Video.mp4",
+          "audio": "media/level01/ch03/CH03_Original_Ambient.mp3",
+          "poster": "media/level01/ch03/CH03_preview.png"
+        },
+        "mediaSeconds": 38,
+        "referenceLinks": [
+          {
+            "title": "ElderfitTV 의자 운동",
+            "url": "https://www.youtube.com/watch?v=HwES4OSc9H8",
+            "playback": "external"
+          },
+          {
+            "title": "Jo Deluk 하체 근력",
+            "url": "https://www.youtube.com/watch?v=tyYfIsMiXj8",
+            "playback": "external"
+          },
+          {
+            "title": "Dr. Andrea Furlan 의자 운동",
+            "url": "https://www.youtube.com/watch?v=zcok_TrmZOM",
+            "playback": "external"
+          }
+        ],
+        "musicLinks": [],
+        "foodGuide": null,
+        "foodSuggestion": null
       },
       {
         "id": "ch04",
@@ -94,7 +170,34 @@
         ],
         "alternative": "조용히 쉬기",
         "metric": "활동 시간",
-        "unit": "초"
+        "unit": "초",
+        "media": {
+          "video": "media/level01/ch04/ZENOV_CH04_Breathe_and_Recover_Ambient.mp4",
+          "silent": "media/level01/ch04/ZENOV_CH04_Breathe_and_Recover.mp4",
+          "audio": "media/level01/ch04/CH04_Original_Ambient.mp3",
+          "poster": "media/level01/ch04/CH04_preview.png"
+        },
+        "mediaSeconds": 24,
+        "referenceLinks": [
+          {
+            "title": "Goodful 5분 명상",
+            "url": "https://www.youtube.com/watch?v=inpok4MKVLM",
+            "playback": "external"
+          },
+          {
+            "title": "Calm Breathe Bubble",
+            "url": "https://www.youtube.com/watch?v=uxayUBd6T7M",
+            "playback": "external"
+          },
+          {
+            "title": "Michelle Kenway 횡격막 호흡",
+            "url": "https://www.youtube.com/watch?v=9jpchJcKivk",
+            "playback": "external"
+          }
+        ],
+        "musicLinks": [],
+        "foodGuide": null,
+        "foodSuggestion": null
       },
       {
         "id": "ch05",
@@ -111,7 +214,34 @@
         ],
         "alternative": "앉아서 좌우로 가볍게 체중 이동 또는 휴식",
         "metric": "활동 시간",
-        "unit": "초"
+        "unit": "초",
+        "media": {
+          "video": "media/level01/ch05/ZENOV_CH05_Find_Your_Balance_Ambient.mp4",
+          "silent": "media/level01/ch05/ZENOV_CH05_Find_Your_Balance.mp4",
+          "audio": "media/level01/ch05/CH05_Original_Ambient.mp3",
+          "poster": "media/level01/ch05/CH05_preview.png"
+        },
+        "mediaSeconds": 30,
+        "referenceLinks": [
+          {
+            "title": "Doug Weiss 균형 운동",
+            "url": "https://www.youtube.com/watch?v=clI2BHDyc-k",
+            "playback": "external"
+          },
+          {
+            "title": "Doug Weiss 균형과 보행",
+            "url": "https://www.youtube.com/watch?v=cAOK3apyCOc",
+            "playback": "external"
+          },
+          {
+            "title": "Yes2Next 태극권",
+            "url": "https://www.youtube.com/watch?v=ymawWTDYlYs",
+            "playback": "external"
+          }
+        ],
+        "musicLinks": [],
+        "foodGuide": null,
+        "foodSuggestion": null
       },
       {
         "id": "ch06",
@@ -128,7 +258,34 @@
         ],
         "alternative": "앉아서 다리를 움직이거나 휴식",
         "metric": "활동 시간",
-        "unit": "초"
+        "unit": "초",
+        "media": {
+          "video": "media/level01/ch06/ZENOV_CH06_Make_Walking_a_Habit_Ambient.mp4",
+          "silent": "media/level01/ch06/ZENOV_CH06_Make_Walking_a_Habit.mp4",
+          "audio": "media/level01/ch06/CH06_Original_Ambient.mp3",
+          "poster": "media/level01/ch06/CH06_Marching_preview.png"
+        },
+        "mediaSeconds": 36,
+        "referenceLinks": [
+          {
+            "title": "Walk at Home",
+            "url": "https://www.youtube.com/watch?v=X3q5e1pV4pc",
+            "playback": "external"
+          },
+          {
+            "title": "Dartmouth Health",
+            "url": "https://www.youtube.com/watch?v=8BcPHWGQO44",
+            "playback": "external"
+          },
+          {
+            "title": "Yes2Next 걷기",
+            "url": "https://www.youtube.com/watch?v=bO6NNfX_1ns",
+            "playback": "external"
+          }
+        ],
+        "musicLinks": [],
+        "foodGuide": null,
+        "foodSuggestion": null
       },
       {
         "id": "ch07",
@@ -145,7 +302,50 @@
         ],
         "alternative": "운동 없이 기록만 돌아보기 또는 휴식",
         "metric": "활동 시간",
-        "unit": "초"
+        "unit": "초",
+        "media": {
+          "video": "media/level01/ch07/ZENOV_CH07_Reflect_and_Reset_Ambient.mp4",
+          "silent": "media/level01/ch07/ZENOV_CH07_Reflect_and_Reset.mp4",
+          "audio": "media/level01/ch07/CH07_Original_Ambient.mp3",
+          "poster": "media/level01/ch07/CH07_Gratitude_preview.png"
+        },
+        "mediaSeconds": 45,
+        "referenceLinks": [
+          {
+            "title": "Yoga With Adriene",
+            "url": "https://www.youtube.com/watch?v=SedzswEwpPw",
+            "playback": "external"
+          },
+          {
+            "title": "Lavendaire 감사 명상",
+            "url": "https://www.youtube.com/watch?v=j734gLbQFbU",
+            "playback": "external"
+          },
+          {
+            "title": "The Art of Improvement",
+            "url": "https://www.youtube.com/watch?v=jozNEpY8iik",
+            "playback": "external"
+          }
+        ],
+        "musicLinks": [
+          {
+            "title": "BTS — Life Goes On",
+            "url": "https://www.youtube.com/watch?v=-5q5mZbe3V8",
+            "playback": "external"
+          },
+          {
+            "title": "이루마 — River Flows in You",
+            "url": "https://www.youtube.com/watch?v=7maJOI3QMu0",
+            "playback": "external"
+          },
+          {
+            "title": "이하이 — 한숨",
+            "url": "https://www.youtube.com/watch?v=5iSlfF8TQ9k",
+            "playback": "external"
+          }
+        ],
+        "foodGuide": null,
+        "foodSuggestion": null
       },
       {
         "id": "dna01",
@@ -163,7 +363,24 @@
         "alternative": "자연스럽게 호흡하거나 조용히 휴식",
         "metric": "루틴 시간",
         "unit": "초",
-        "track": "dna"
+        "track": "dna",
+        "media": {
+          "video": "media/level02/dna01/ZENOV_DNA01_Video_Ambient.mp4",
+          "silent": "media/level02/dna01/ZENOV_DNA01_Video.mp4",
+          "audio": "media/level02/dna01/DNA01_Original_Ambient.mp3",
+          "poster": "media/level02/dna01/DNA01_preview.png"
+        },
+        "mediaSeconds": 30,
+        "referenceLinks": [
+          {
+            "title": "NHS 스트레스 완화 호흡",
+            "url": "https://www.nhs.uk/mental-health/self-help/guides-tools-and-activities/breathing-exercises-for-stress/",
+            "playback": "external"
+          }
+        ],
+        "musicLinks": [],
+        "foodGuide": null,
+        "foodSuggestion": "아침 식사: 귀리·베리·무가당 요거트/강화 두유·호두"
       },
       {
         "id": "dna02",
@@ -181,7 +398,50 @@
         "alternative": "실내에서 편안하게 하루 계획 세우기",
         "metric": "루틴 시간",
         "unit": "초",
-        "track": "dna"
+        "track": "dna",
+        "media": {
+          "video": "media/level02/dna02/ZENOV_DNA02_Morning_Rhythm_Ambient.mp4",
+          "silent": "media/level02/dna02/ZENOV_DNA02_Morning_Rhythm.mp4",
+          "audio": "media/level02/dna02/DNA02_Original_Morning_Ambient.mp3",
+          "poster": "media/level02/dna02/DNA02_BioClock_preview.png"
+        },
+        "mediaSeconds": 60,
+        "referenceLinks": [
+          {
+            "title": "After Skool 아침 루틴",
+            "url": "https://www.youtube.com/watch?v=gR_f-iwUGY4",
+            "playback": "external"
+          },
+          {
+            "title": "Huberman Lab 아침 자연광",
+            "url": "https://www.youtube.com/watch?v=WDv4AWk0J3U",
+            "playback": "external"
+          },
+          {
+            "title": "TED-Ed 수면시간",
+            "url": "https://www.youtube.com/watch?v=Amkg1cdDCpM",
+            "playback": "external"
+          }
+        ],
+        "musicLinks": [
+          {
+            "title": "Grieg — Morning Mood",
+            "url": "https://www.youtube.com/watch?v=7lKo6TYDXCQ",
+            "playback": "external"
+          },
+          {
+            "title": "Peder B. Helland — Sunrise",
+            "url": "https://www.youtube.com/watch?v=QTpFoOkyLJw",
+            "playback": "external"
+          },
+          {
+            "title": "IU — Blueming",
+            "url": "https://www.youtube.com/watch?v=D1PvIWdJ8xo",
+            "playback": "external"
+          }
+        ],
+        "foodGuide": null,
+        "foodSuggestion": "아침 빛 이후: 통밀빵·아보카도·두부·과일, 물"
       },
       {
         "id": "dna03",
@@ -199,7 +459,50 @@
         "alternative": "앉아서 쉬거나 안전한 움직임을 선택",
         "metric": "루틴 시간",
         "unit": "초",
-        "track": "dna"
+        "track": "dna",
+        "media": {
+          "video": "media/level02/dna03/ZENOV_DNA03_Movement_and_Balance_Ambient.mp4",
+          "silent": "media/level02/dna03/ZENOV_DNA03_Movement_and_Balance.mp4",
+          "audio": "media/level02/dna03/DNA03_Original_Recovery.mp3",
+          "poster": "media/level02/dna03/DNA03_preview.png"
+        },
+        "mediaSeconds": 60,
+        "referenceLinks": [
+          {
+            "title": "Mady Morrison 스트레칭",
+            "url": "https://www.youtube.com/watch?v=g_tea8ZNk5A",
+            "playback": "external"
+          },
+          {
+            "title": "Chloe Ting 회복",
+            "url": "https://www.youtube.com/watch?v=tXWh-dowiLg",
+            "playback": "external"
+          },
+          {
+            "title": "Kassandra 의자 요가",
+            "url": "https://www.youtube.com/watch?v=1DYH5ud3zHo",
+            "playback": "external"
+          }
+        ],
+        "musicLinks": [
+          {
+            "title": "BOL4 — 여행",
+            "url": "https://www.youtube.com/watch?v=xRbPAVnqtcs",
+            "playback": "external"
+          },
+          {
+            "title": "Joe Hisaishi — Summer",
+            "url": "https://www.youtube.com/watch?v=l0GN40EL1VU",
+            "playback": "external"
+          },
+          {
+            "title": "DAY6 — 한 페이지가 될 수 있게",
+            "url": "https://www.youtube.com/watch?v=vnS_jn2uibs",
+            "playback": "external"
+          }
+        ],
+        "foodGuide": null,
+        "foodSuggestion": "운동 후: 발아현미·익힌 콩나물·두부·채소"
       },
       {
         "id": "dna04",
@@ -217,7 +520,50 @@
         "alternative": "눈을 뜬 채 평소대로 휴식",
         "metric": "루틴 시간",
         "unit": "초",
-        "track": "dna"
+        "track": "dna",
+        "media": {
+          "video": "media/level02/dna04/ZENOV_DNA04_Calm_and_Focus_Ambient.mp4",
+          "silent": "media/level02/dna04/ZENOV_DNA04_Calm_and_Focus.mp4",
+          "audio": "media/level02/dna04/DNA04_Original_Calm_Ambient.mp3",
+          "poster": "media/level02/dna04/DNA04_preview.png"
+        },
+        "mediaSeconds": 60,
+        "referenceLinks": [
+          {
+            "title": "The Honest Guys 깊은 이완",
+            "url": "https://www.youtube.com/watch?v=Jyy0ra2WcQQ",
+            "playback": "external"
+          },
+          {
+            "title": "Yongey Mingyur Rinpoche 신체와 감각",
+            "url": "https://www.youtube.com/watch?v=5GSeWdjyr1c",
+            "playback": "external"
+          },
+          {
+            "title": "Relax for a While",
+            "url": "https://www.youtube.com/watch?v=86HUcX8ZtAk",
+            "playback": "external"
+          }
+        ],
+        "musicLinks": [
+          {
+            "title": "Ludovico Einaudi — Nuvole Bianche",
+            "url": "https://www.youtube.com/watch?v=VUCI-1vIbUo",
+            "playback": "external"
+          },
+          {
+            "title": "IU — 밤편지",
+            "url": "https://www.youtube.com/watch?v=BzYnNdJhZQw",
+            "playback": "external"
+          },
+          {
+            "title": "BTS — 봄날",
+            "url": "https://www.youtube.com/watch?v=xEeFrLSkMm8",
+            "playback": "external"
+          }
+        ],
+        "foodGuide": null,
+        "foodSuggestion": "휴식 시간: 무가당 요거트 또는 강화 두유, 과일·견과"
       },
       {
         "id": "dna05",
@@ -235,7 +581,34 @@
         "alternative": "평소 식사 계획을 기록하거나 휴식",
         "metric": "루틴 시간",
         "unit": "초",
-        "track": "dna"
+        "track": "dna",
+        "media": {
+          "video": "media/level02/dna05/ZENOV_DNA05_Nourish_and_Hydrate_Ambient.mp4",
+          "silent": "media/level02/dna05/ZENOV_DNA05_Nourish_and_Hydrate.mp4",
+          "audio": "media/level02/dna05/DNA05_Original_Nourish_Ambient.mp3",
+          "poster": "media/level02/dna05/DNA05_preview.png"
+        },
+        "mediaSeconds": 60,
+        "referenceLinks": [
+          {
+            "title": "TED-Ed 수분",
+            "url": "https://www.youtube.com/watch?v=9iMGFqMmUFs",
+            "playback": "external"
+          },
+          {
+            "title": "TEDx 건강한 식습관",
+            "url": "https://www.youtube.com/watch?v=Q4yUlJV31Rk",
+            "playback": "external"
+          },
+          {
+            "title": "Mediterranean Living",
+            "url": "https://www.youtube.com/watch?v=kv-Pdp20rrs",
+            "playback": "external"
+          }
+        ],
+        "musicLinks": [],
+        "foodGuide": "food/DNA05_Food_Guide_KO.md",
+        "foodSuggestion": null
       },
       {
         "id": "dna06",
@@ -253,7 +626,65 @@
         "alternative": "수면 계획만 작성하거나 휴식",
         "metric": "루틴 시간",
         "unit": "초",
-        "track": "dna"
+        "track": "dna",
+        "media": {
+          "video": "media/level02/dna06/ZENOV_DNA06_Sleep_and_Recovery_Ambient.mp4",
+          "silent": "media/level02/dna06/ZENOV_DNA06_Sleep_and_Recovery.mp4",
+          "audio": "media/level02/dna06/DNA06_Original_Evening_Ambient.mp3",
+          "poster": "media/level02/dna06/DNA06_preview.png"
+        },
+        "mediaSeconds": 80,
+        "referenceLinks": [
+          {
+            "title": "Goodful 수면 명상",
+            "url": "https://www.youtube.com/watch?v=aEqlQvczMJQ",
+            "playback": "external"
+          },
+          {
+            "title": "Yoga With Adriene 저녁 요가",
+            "url": "https://www.youtube.com/watch?v=BiWDsfZ3zbo",
+            "playback": "external"
+          },
+          {
+            "title": "NIH 수면 습관",
+            "url": "https://www.nhlbi.nih.gov/health/sleep-deprivation/healthy-sleep-habits",
+            "playback": "external"
+          },
+          {
+            "title": "Pick Up Limes 영양 한 그릇",
+            "url": "https://www.youtube.com/watch?v=gKPwACJEnAA",
+            "playback": "external"
+          },
+          {
+            "title": "Maangchi 콩나물밥",
+            "url": "https://www.maangchi.com/recipe/kongnamulbap",
+            "playback": "external"
+          },
+          {
+            "title": "Maangchi 두부조림",
+            "url": "https://www.youtube.com/watch?v=ob2CYmTx9PM",
+            "playback": "external"
+          }
+        ],
+        "musicLinks": [
+          {
+            "title": "Marconi Union — Weightless",
+            "url": "https://www.youtube.com/watch?v=UfcAVejslrU",
+            "playback": "external"
+          },
+          {
+            "title": "태연 — 11:11",
+            "url": "https://www.youtube.com/watch?v=ulr0muQKjk0",
+            "playback": "external"
+          },
+          {
+            "title": "드뷔시 — Clair de Lune (Rousseau)",
+            "url": "https://www.youtube.com/watch?v=WNcsUNKlAKw",
+            "playback": "external"
+          }
+        ],
+        "foodGuide": "food/DNA06_Evening_Food_Guide_KO.md",
+        "foodSuggestion": null
       },
       {
         "id": "dna07",
@@ -271,7 +702,50 @@
         "alternative": "다음 주 목표만 생각하거나 휴식",
         "metric": "루틴 시간",
         "unit": "초",
-        "track": "dna"
+        "track": "dna",
+        "media": {
+          "video": "media/level02/dna07/ZENOV_DNA07_Video_Ambient.mp4",
+          "silent": "media/level02/dna07/ZENOV_DNA07_Video.mp4",
+          "audio": "media/level02/dna07/DNA07_Original_Ambient.mp3",
+          "poster": "media/level02/dna07/DNA07_preview.png"
+        },
+        "mediaSeconds": 80,
+        "referenceLinks": [
+          {
+            "title": "Judson Brewer — A simple way to break a bad habit (TED 공식)",
+            "url": "https://www.ted.com/talks/judson_brewer_a_simple_way_to_break_a_bad_habit",
+            "playback": "external"
+          },
+          {
+            "title": "Pick Up Limes — Healthy Eating Hacks",
+            "url": "https://www.youtube.com/watch?v=7UDx1RF9Oho",
+            "playback": "external"
+          },
+          {
+            "title": "Pick Up Limes — 5 meals I eat each week",
+            "url": "https://www.youtube.com/watch?v=eI91-UZpJr8",
+            "playback": "external"
+          }
+        ],
+        "musicLinks": [
+          {
+            "title": "BTS — Permission to Dance (공식 Weverse MV)",
+            "url": "https://weverse.io/bts/media/2-3800",
+            "playback": "external"
+          },
+          {
+            "title": "히사이시 조 — One Summer’s Day (공식 작품 안내)",
+            "url": "https://joehisaishi.com/music/one-summers-day/",
+            "playback": "external"
+          },
+          {
+            "title": "Tycho — A Walk (공식 Bandcamp 재생)",
+            "url": "https://tycho.bandcamp.com/track/a-walk",
+            "playback": "external"
+          }
+        ],
+        "foodGuide": "food/21_DAY_FOOD_RESET_KO.md",
+        "foodSuggestion": null
       },
       {
         "id": "chakra01",

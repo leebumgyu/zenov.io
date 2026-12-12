@@ -1,12 +1,12 @@
 {
   "routes": [
     {
-      "src": "^/life/sw\\.js$",
-      "dest": "/maintenance-sw.js",
-      "headers": { "Cache-Control": "no-store" }
+      "src": "^/life/(?:sw\\.js|content\\.json)$",
+      "headers": { "Cache-Control": "no-cache" },
+      "continue": true
     },
     {
-      "src": "^/(?!api/site-offline$).*$",
+      "src": "^/(?!$|index\\.html$|life(?:/|$)|api/site-offline$).*$",
       "dest": "/api/site-offline"
     }
   ]
