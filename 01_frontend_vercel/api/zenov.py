@@ -34,7 +34,7 @@ def load_release(db):
         crypt=AESGCM(hashlib.sha256(b'life/data/v1'+key).digest())
         # Only the exact build artifact pinned in this revision can be installed.
         raw=(Path(__file__).parent/'_release.bin').read_bytes()
-        if hashlib.sha256(raw).hexdigest() != '901e91918354fe1fe0616f386a06aa03b6d6ddd62cb6c6874903b4f194cde9be':raise RuntimeError('release mismatch')
+        if hashlib.sha256(raw).hexdigest() != 'f1c8d3708567758c3272b21d331911a2c31df547e34ff45c54320bb04d6b1b9e':raise RuntimeError('release mismatch')
         archive=AESGCM(key).decrypt(raw[:12],raw[12:],b'zenov-release-v1')
         load_release.scratch=tempfile.TemporaryDirectory(prefix='zenov-')
         home=Path(load_release.scratch.name)
@@ -112,6 +112,130 @@ def throttle(db,e,area,maximum):
     n=db.execute('INSERT INTO throttle VALUES(%s,1,%s) ON CONFLICT (id) DO UPDATE SET requests=throttle.requests+1 RETURNING requests',(key,now+600)).fetchone()['requests']
     return n<=maximum
 
+# The owner application signs a short-lived operation with a Touch ID-protected
+# P-256 key. This pin is the SHA-256 of the uncompressed PUBLIC point only.
+from cryptography.exceptions import InvalidSignature,InvalidTag
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.hazmat.primitives import hashes
+OWNER_DEVICE_SHA256='cc1179930735e20c56877d047d6955fa3bcc457858ed4c2ef27a4fc87a9ade78'
+OWNER_NAME='zenov_admin'
+OWNER_ENDPOINTS=('/api/owner/challenge','/api/owner/enroll','/api/owner/confirm','/api/owner/reset')
+NEED_SETUP='이 Mac에서 ZENOV 온라인 보안 앱을 열고 Microsoft Authenticator를 먼저 등록하세요.'
+BAD_CODE='ZENOV 인증번호가 맞지 않거나 이미 사용되었습니다. 다음 6자리 번호로 시도하세요.'
+TOO_MANY='시도 횟수를 초과했습니다. 10분 후 다시 시도하세요.'
+
+def is_owner(user):
+    return user['role']=='admin' and user['name'].lower()==OWNER_NAME
+
+def factor(c,uid):
+    c.execute("""CREATE TABLE IF NOT EXISTS owner_factor(
+        uid INTEGER PRIMARY KEY, seed BLOB NOT NULL, ticket BLOB,
+        deadline INTEGER NOT NULL, last_step INTEGER NOT NULL)""")
+    return c.execute('SELECT * FROM owner_factor WHERE uid=?',(uid,)).fetchone()
+
+def enrolled(row):
+    return row is not None and row['ticket'] is None
+
+def factor_time():
+    return int(time.time())
+
+def otp_step(row,code):
+    if not isinstance(code,str) or not re.fullmatch('[0-9]{6}',code):return None
+    seed=reveal(row['seed'],b'zenov:owner:totp:v1')
+    step=factor_time()//30
+    match=None
+    for counter in (step-1,step,step+1):
+        digest=hmac.digest(seed,counter.to_bytes(8,'big'),'sha1')
+        start=digest[-1]&15
+        digits=(int.from_bytes(digest[start:start+4],'big')&0x7fffffff)%1000000
+        if hmac.compare_digest(code,f'{digits:06d}') and counter>row['last_step']:
+            match=counter
+    return match
+
+def check_factor(db,c,h,row,code,action):
+    # Only reached with a password, a valid setup ticket or a signed Mac request.
+    # Independent limits keep a compromised web password from locking out the Mac.
+    if not throttle(db,{},'owner-'+action,7):
+        h.respond({'error':TOO_MANY},429)
+        return False
+    step=otp_step(row,code)
+    if step is None:
+        h.respond({'error':BAD_CODE},403)
+        return False
+    c.execute('UPDATE owner_factor SET last_step=? WHERE uid=?',(step,row['uid']))
+    return True
+
+def mac_challenge(h,values):
+    action=values.get('action')
+    if action not in ('enroll','reset'):raise ValueError()
+    token=protect(str(factor_time()).encode(),b'zenov:device:v1:'+action.encode())
+    h.respond({'challenge':base64.b64encode(token).decode()})
+
+def device_proof(c,action,values):
+    now=factor_time()
+    try:
+        challenge=values['challenge']
+        token=base64.b64decode(challenge,validate=True)
+        issued=int(reveal(token,b'zenov:device:v1:'+action.encode()))
+        if not 0<=now-issued<120:return False
+        public=base64.b64decode(values['publicKey'],validate=True)
+        if not hmac.compare_digest(hashlib.sha256(public).hexdigest(),OWNER_DEVICE_SHA256):return False
+        key=ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(),public)
+        password=values['password'] if action=='reset' else ''
+        code=values['code'] if action=='reset' else ''
+        if not isinstance(password,str) or not isinstance(code,str):return False
+        fields=('zenov.io/v1',OWNER_NAME,action,challenge,hashlib.sha256(password.encode()).hexdigest(),code)
+        signature=base64.b64decode(values['signature'],validate=True)
+        key.verify(signature,'|'.join(fields).encode(),ec.ECDSA(hashes.SHA256()))
+    except (KeyError,TypeError,ValueError,InvalidTag,InvalidSignature):
+        return False
+    c.execute('CREATE TABLE IF NOT EXISTS used_mac_proof(id BLOB PRIMARY KEY,expires INTEGER NOT NULL)')
+    c.execute('DELETE FROM used_mac_proof WHERE expires<=?',(now,))
+    return c.execute('INSERT OR IGNORE INTO used_mac_proof VALUES(?,?)',(hashlib.sha256(token).digest(),issued+120)).rowcount==1
+
+def rotate(p,c,user,new,event):
+    c.execute('UPDATE users SET secret=? WHERE id=?',(p.legacy.hashpw(new),user['id']))
+    c.execute('DELETE FROM sessions WHERE uid=?',(user['id'],))
+    p.legacy.audit(c,user['name'],event)
+
+def owner_action(p,db,h,action):
+    v=p.payload(h,4096)
+    with p.legacy.db() as c:
+        user=c.execute("SELECT id,name,role,secret FROM users WHERE name=? AND role='admin'",(OWNER_NAME,)).fetchone()
+        if not user:return h.respond({'error':'온라인 관리자를 찾을 수 없습니다.'},409)
+        uid=user['id']
+        row=factor(c,uid)
+        now=factor_time()
+        if action=='confirm':
+            ticket=v.get('ticket')
+            if (not row or enrolled(row) or row['deadline']<=now or not isinstance(ticket,str) or
+                    not hmac.compare_digest(hashlib.sha256(ticket.encode()).digest(),row['ticket'])):
+                return h.respond({'error':'등록 요청이 만료되었거나 이미 완료되었습니다. 등록 상태를 확인하세요.'},403)
+            if not check_factor(db,c,h,row,v.get('code'),'confirm'):return
+            c.execute('UPDATE owner_factor SET ticket=NULL,deadline=0 WHERE uid=?',(uid,))
+            c.execute('DELETE FROM sessions WHERE uid=?',(uid,))
+            p.legacy.audit(c,OWNER_NAME,'Microsoft Authenticator 등록 완료')
+            return h.respond({'ok':True})
+        if action not in ('enroll','reset') or not device_proof(c,action,v):
+            return h.respond({'error':'등록된 Mac의 Touch ID로 다시 인증하세요.'},403)
+        if action=='enroll':
+            if enrolled(row):
+                return h.respond({'error':'이미 등록되어 있습니다. ZENOV 인증번호를 사용하세요.'},409)
+            secret=secrets.token_bytes(20)
+            ticket=secrets.token_urlsafe(32)
+            encrypted=protect(secret,b'zenov:owner:totp:v1')
+            c.execute('INSERT OR REPLACE INTO owner_factor VALUES(?,?,?,?,?)',
+                      (uid,encrypted,hashlib.sha256(ticket.encode()).digest(),now+600,-1))
+            return h.respond({'secret':base64.b32encode(secret).decode(),'ticket':ticket})
+        if not enrolled(row):return h.respond({'error':NEED_SETUP},409)
+        new=v['password']
+        if not 12<=len(new)<=128 or not new.strip() or p.legacy.checkpw(new,user['secret']):
+            return h.respond({'error':'현재와 다른 비밀번호를 12~128자로 입력하세요.'},400)
+        if not check_factor(db,c,h,row,v.get('code'),'reset'):return
+        rotate(p,c,user,new,'Touch ID 및 인증 앱으로 온라인 비밀번호 재설정')
+        return h.respond({'ok':True})
+
+
 def staff_request(p,db,path,e,body):
     class Staff(Bridge,p.Staff):pass
     h=Staff(path,e,body)
@@ -122,7 +246,16 @@ def staff_request(p,db,path,e,body):
     if not write and path=='/' and 'zenov_session=' not in h.headers.get('Cookie',''):
         h.file(p.STAFF/'login.html')
         return h
-    if path!='/api/login' and 'zenov_session=' not in h.headers.get('Cookie',''):
+    mac=write and path in OWNER_ENDPOINTS
+    if mac:
+        if len(body)>4096:raise ValueError()
+        if not throttle(db,e,'mac',24):
+            h.respond({'error':TOO_MANY},429)
+            return h
+        if path=='/api/owner/challenge':
+            mac_challenge(h,p.payload(h,4096))
+            return h
+    if not mac and path!='/api/login' and 'zenov_session=' not in h.headers.get('Cookie',''):
         h.respond({'error':'관리자 로그인이 필요합니다.'},401)
         return h
     if write and path in ('/api/login','/api/password') and not throttle(db,e,'staff',15):
@@ -147,7 +280,7 @@ def staff_request(p,db,path,e,body):
             return h
         with p.legacy.db() as c:
             user=h.auth(c)
-        if not h.allowed(user) and not (path=='/api/login' and write):
+        if not mac and not h.allowed(user) and not (path=='/api/login' and write):
             if path=='/' and not write:h.file(p.STAFF/'login.html')
             else:h.respond({'error':'직원 인증이 필요합니다.'},401)
             return h
@@ -198,7 +331,14 @@ def staff_request(p,db,path,e,body):
                         h.headers['Range']='bytes=0-'
                     h.file(p.legacy.UPLOADS/wanted)
                 return h
-        if path=='/api/password' and write:
+        if mac:
+            owner_action(p,db,h,path.rsplit('/',1)[1])
+        elif path=='/api/password-policy' and not write:
+            with p.legacy.db() as c:
+                required=is_owner(user)
+                ready=required and enrolled(factor(c,user['id']))
+            h.respond({'totp':required,'enrolled':ready,'csrf':user['csrf']})
+        elif path=='/api/password' and write:
             if not p.same_secret(h.headers.get('X-CSRF-Token',''),user['csrf']):
                 h.respond({'error':'다시 로그인하세요.'},403)
                 return h
@@ -212,9 +352,13 @@ def staff_request(p,db,path,e,body):
                 h.respond({'error':'현재와 다른 비밀번호를 12~128자로 입력하세요.'},400)
                 return h
             with p.legacy.db() as c:
-                c.execute('UPDATE users SET secret=? WHERE id=?',(p.legacy.hashpw(new),user['id']))
-                c.execute('DELETE FROM sessions WHERE uid=?',(user['id'],))
-                p.legacy.audit(c,user['name'],'온라인 비밀번호 변경')
+                if is_owner(user):
+                    row=factor(c,user['id'])
+                    if not enrolled(row):
+                        h.respond({'error':NEED_SETUP},409)
+                        return h
+                    if not check_factor(db,c,h,row,values.get('code'),'change'):return h
+                rotate(p,c,user,new,'온라인 비밀번호 변경')
             h.respond({'ok':True},cookie='zenov_session=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0')
         elif write:h.do_POST()
         else:h.do_GET()
