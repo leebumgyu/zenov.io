@@ -6,7 +6,7 @@
       "headers": { "Cache-Control": "no-store" }
     },
     {
-      "src": "^/(?!api/site-offline$).*$",
+      "src": "^/(?!api/site-offline$|api/zenov$).*$",
       "dest": "/api/site-offline"
     }
   ]
