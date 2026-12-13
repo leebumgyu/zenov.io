@@ -34,7 +34,7 @@ def load_release(db):
         crypt=AESGCM(hashlib.sha256(b'life/data/v1'+key).digest())
         # Only the exact build artifact pinned in this revision can be installed.
         raw=(Path(__file__).parent/'_release.bin').read_bytes()
-        if hashlib.sha256(raw).hexdigest() != 'a7373c80ad48336a35332b573e419257db42b2be319f64734b9ab8acc1714741':raise RuntimeError('release mismatch')
+        if hashlib.sha256(raw).hexdigest() != '8aad55742445d483e212f3caf727205c976b7a1e7ee8ddf99df579fab5ee5eb8':raise RuntimeError('release mismatch')
         archive=AESGCM(key).decrypt(raw[:12],raw[12:],b'zenov-release-v1')
         load_release.scratch=tempfile.TemporaryDirectory(prefix='zenov-')
         home=Path(load_release.scratch.name)
@@ -236,6 +236,89 @@ def owner_action(p,db,h,action):
         return h.respond({'ok':True})
 
 
+# Requests are kept in the encrypted staff database, separate from login identities.
+# A public request can never assign a role or create a session.
+APPLY='/api/staff-apply'
+REVIEW='/api/staff-applications'
+
+def staff_queue(c):
+    c.execute("""CREATE TABLE IF NOT EXISTS staff_applications(
+        request_id TEXT PRIMARY KEY, name TEXT NOT NULL COLLATE NOCASE UNIQUE,
+        label TEXT NOT NULL, kind TEXT NOT NULL CHECK(kind IN ('staff','coach')),
+        verifier TEXT NOT NULL, submitted INTEGER NOT NULL)""")
+
+def request_access(p,h):
+    v=p.payload(h,4096)
+    if set(v)!={'name','password','label','kind','consent'} or v['consent'] is not True:
+        return h.respond({'error':'가입 신청 항목과 동의를 확인하세요.','reason':'invalid'},400)
+    name,password,label,kind=(v[k] for k in ('name','password','label','kind'))
+    if (not isinstance(name,str) or not re.fullmatch('[A-Za-z0-9_.-]{3,40}',name)
+            or not isinstance(password,str) or not 12<=len(password)<=128 or not password.strip()
+            or not isinstance(label,str) or not re.fullmatch(r"[가-힣a-zA-Z0-9 ._'·-]{1,32}",label.strip())
+            or not re.search('[가-힣a-zA-Z0-9]',label) or kind not in ('staff','coach')):
+        return h.respond({'error':'이름과 아이디 형식, 비밀번호 길이를 확인하세요.','reason':'invalid'},400)
+    with p.legacy.db() as c:
+        staff_queue(c)
+        if (c.execute('SELECT 1 FROM users WHERE name=?',(name,)).fetchone() or
+                c.execute('SELECT 1 FROM staff_applications WHERE name=?',(name,)).fetchone()):
+            return h.respond({'error':'이미 사용 중이거나 신청된 아이디입니다.','reason':'taken'},409)
+        if c.execute('SELECT count(*) FROM staff_applications').fetchone()[0]>=500:
+            return h.respond({'error':'현재 신청이 많습니다. 관리자에게 문의하세요.','reason':'full'},429)
+        rid=secrets.token_hex(16)
+        c.execute('INSERT INTO staff_applications VALUES(?,?,?,?,?,?)',
+                  (rid,name,label.strip(),kind,p.legacy.hashpw(password),p.now()))
+    h.respond({'reference':rid[:8].upper()},202)
+
+def review_access(p,h,user,write):
+    if not user or user['role']!='admin':
+        return h.respond({'error':'관리자 권한이 필요합니다.'},403)
+    if write and not p.same_secret(h.headers.get('X-CSRF-Token',''),user['csrf']):
+        return h.respond({'error':'다시 로그인하세요.'},403)
+    with p.legacy.db() as c:
+        staff_queue(c)
+        if not write:
+            rows=c.execute('SELECT request_id,name,label,kind,submitted FROM staff_applications ORDER BY submitted DESC, rowid DESC')
+            return h.respond({'pending':[dict(row) for row in rows],'csrf':user['csrf']})
+        v=p.payload(h,1024)
+        if (set(v)!={'request_id','decision'} or v['decision'] not in ('approve','reject')
+                or not isinstance(v['request_id'],str) or not re.fullmatch('[0-9a-f]{32}',v['request_id'])):
+            return h.respond({'error':'처리 요청을 확인하세요.'},400)
+        rid=v['request_id']
+        row=c.execute('SELECT * FROM staff_applications WHERE request_id=?',(rid,)).fetchone()
+        if not row:
+            return h.respond({'error':'이미 처리된 신청입니다. 새로고침하세요.','reason':'stale'},409)
+        approve=v['decision']=='approve'
+        if approve:
+            # Only the pre-existing restricted role is available to new staff.
+            try:
+                c.execute("INSERT INTO users(name,secret,role,created) VALUES(?,?,'coach',?)",
+                          (row['name'],row['verifier'],p.now()))
+            except sqlite3.IntegrityError:
+                return h.respond({'error':'이미 사용 중인 아이디입니다. 신청을 반려하고 새 아이디로 다시 신청하도록 안내하세요.','reason':'conflict'},409)
+        c.execute('DELETE FROM staff_applications WHERE request_id=?',(rid,))
+        action='승인' if approve else '반려'
+        p.legacy.audit(c,user['name'],f"직원 가입 {action} · {rid[:8].upper()} · {row['kind']}"+(' · '+row['name'] if approve else ''))
+    h.respond({'ok':True})
+
+def pending_login(p,h):
+    # The status is shown only after matching the applicant's password.
+    try:
+        saved=h.rfile.tell()
+        try:v=p.payload(h,4096)
+        finally:h.rfile.seek(saved)
+        name,password=p.legacy.validcred(v)
+    except (TypeError,ValueError):
+        return False
+    with p.legacy.db() as c:
+        if c.execute('SELECT 1 FROM users WHERE name=?',(name,)).fetchone():return False
+        staff_queue(c)
+        request=c.execute('SELECT request_id,verifier FROM staff_applications WHERE name=?',(name,)).fetchone()
+        if request and p.legacy.checkpw(password,request['verifier']):
+            h.respond({'error':'관리자 승인 대기 중입니다.','reason':'pending','reference':request['request_id'][:8].upper()},403)
+            return True
+    return False
+
+
 def staff_request(p,db,path,e,body):
     class Staff(Bridge,p.Staff):pass
     h=Staff(path,e,body)
@@ -258,7 +341,13 @@ def staff_request(p,db,path,e,body):
         if path=='/api/owner/challenge':
             mac_challenge(h,p.payload(h,4096))
             return h
-    if not mac and path!='/api/login' and 'zenov_session=' not in h.headers.get('Cookie',''):
+    applying=write and path==APPLY
+    if applying:
+        if len(body)>4096:raise ValueError()
+        if not throttle(db,e,'staff-apply',6):
+            h.respond({'error':'신청 횟수가 많습니다. 10분 후 다시 시도하세요.','reason':'limited'},429)
+            return h
+    if not mac and not applying and path!='/api/login' and 'zenov_session=' not in h.headers.get('Cookie',''):
         h.respond({'error':'관리자 로그인이 필요합니다.'},401)
         return h
     if write and path in ('/api/login','/api/password') and not throttle(db,e,'staff',15):
@@ -274,7 +363,7 @@ def staff_request(p,db,path,e,body):
         p.legacy.UPLOADS.mkdir()
         if old:
             f.write_bytes(reveal(old,b'staff:v1'))
-        elif write and path=='/api/login' and row['initial_verifier']:
+        elif write and (path=='/api/login' or applying) and row['initial_verifier']:
             p.control.configure_data(temp)
             with p.legacy.db() as c:
                 c.execute("INSERT INTO users(name,secret,role,created) VALUES(?,?,'admin',?)",('zenov_admin',row['initial_verifier'],p.now()))
@@ -286,7 +375,7 @@ def staff_request(p,db,path,e,body):
         if not write and path=='/api/entry':
             h.respond({'signedIn':bool(h.allowed(user))})
             return h
-        if not mac and not h.allowed(user) and not (path=='/api/login' and write):
+        if not mac and not applying and not h.allowed(user) and not (path=='/api/login' and write):
             if path=='/' and not write:h.file(p.STAFF/'login.html')
             else:h.respond({'error':'직원 인증이 필요합니다.'},401)
             return h
@@ -337,7 +426,13 @@ def staff_request(p,db,path,e,body):
                         h.headers['Range']='bytes=0-'
                     h.file(p.legacy.UPLOADS/wanted)
                 return h
-        if mac:
+        if applying:
+            request_access(p,h)
+        elif path==REVIEW:
+            review_access(p,h,user,write)
+        elif write and path=='/api/login' and pending_login(p,h):
+            return h
+        elif mac:
             owner_action(p,db,h,path.rsplit('/',1)[1])
         elif path=='/api/password-policy' and not write:
             with p.legacy.db() as c:
