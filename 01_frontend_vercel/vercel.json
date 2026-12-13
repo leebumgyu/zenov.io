@@ -44,10 +44,12 @@
       }
     },
     {
-      "src": "^/education$",
-      "status": 308,
+      "src": "^/education(?:\\.html)?(?:/.*)?$",
+      "dest": "/unavailable.html",
+      "status": 404,
       "headers": {
-        "Location": "/education.html"
+        "Cache-Control": "no-store",
+        "X-Robots-Tag": "noindex, nofollow"
       }
     },
     {
@@ -73,18 +75,14 @@
       "dest": "/partner/index.html"
     },
     {
-      "src": "^/education/$",
-      "dest": "/education/index.html"
-    },
-    {
-      "src": "^/(?:home\\.(?:js|css)|(?:chapters|participate)\\.js|app\\.(?:css|js)|(?:dawn|logo|icon|practices)\\.png|locales/[a-zA-Z-]+\\.json|education(?:\\.html|/[a-zA-Z0-9_.-]+)|partner/index\\.html|api/partner-lead-email)$",
+      "src": "^/(?:home\\.(?:js|css)|(?:chapters|participate)\\.js|app\\.(?:css|js)|(?:dawn|logo|icon|practices)\\.png|locales/[a-zA-Z-]+\\.json|partner/index\\.html|api/partner-lead-email)$",
       "headers": {
         "Cache-Control": "no-cache"
       },
       "continue": true
     },
     {
-      "src": "^/(?!home\\.(?:js|css)$|(?:chapters|participate)\\.js$|app\\.(?:css|js)$|(?:dawn|logo|icon|practices)\\.png$|locales/[a-zA-Z-]+\\.json$|education(?:\\.html|/[a-zA-Z0-9_.-]+)$|partner/index\\.html$|api/(?:partner-lead-email|zenov)$).*$",
+      "src": "^/(?!home\\.(?:js|css)$|(?:chapters|participate)\\.js$|app\\.(?:css|js)$|(?:dawn|logo|icon|practices)\\.png$|locales/[a-zA-Z-]+\\.json$|partner/index\\.html$|api/(?:partner-lead-email|zenov)$).*$",
       "status": 404
     }
   ]
