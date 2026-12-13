@@ -52,9 +52,11 @@
     },
     {
       "src": "^/(|index\\.html)$",
-      "dest": "/api/zenov?zroute=control/",
+      "dest": "/index.html",
       "headers": {
-        "Cache-Control": "private, no-store"
+        "Cache-Control": "no-cache",
+        "X-Frame-Options": "DENY",
+        "Content-Security-Policy": "default-src 'self'; connect-src 'self'; img-src 'self' data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-ancestors 'none'; form-action 'self'; object-src 'none'; base-uri 'none'"
       }
     },
     {
@@ -75,14 +77,14 @@
       "dest": "/education/index.html"
     },
     {
-      "src": "^/(?:home\\.(?:js|css)|chapters\\.js|app\\.(?:css|js)|(?:dawn|logo|icon|practices)\\.png|locales/[a-zA-Z-]+\\.json|education(?:\\.html|/[a-zA-Z0-9_.-]+)|partner/index\\.html|api/partner-lead-email)$",
+      "src": "^/(?:home\\.(?:js|css)|(?:chapters|participate)\\.js|app\\.(?:css|js)|(?:dawn|logo|icon|practices)\\.png|locales/[a-zA-Z-]+\\.json|education(?:\\.html|/[a-zA-Z0-9_.-]+)|partner/index\\.html|api/partner-lead-email)$",
       "headers": {
         "Cache-Control": "no-cache"
       },
       "continue": true
     },
     {
-      "src": "^/(?!home\\.(?:js|css)$|chapters\\.js$|app\\.(?:css|js)$|(?:dawn|logo|icon|practices)\\.png$|locales/[a-zA-Z-]+\\.json$|education(?:\\.html|/[a-zA-Z0-9_.-]+)$|partner/index\\.html$|api/(?:partner-lead-email|zenov)$).*$",
+      "src": "^/(?!home\\.(?:js|css)$|(?:chapters|participate)\\.js$|app\\.(?:css|js)$|(?:dawn|logo|icon|practices)\\.png$|locales/[a-zA-Z-]+\\.json$|education(?:\\.html|/[a-zA-Z0-9_.-]+)$|partner/index\\.html$|api/(?:partner-lead-email|zenov)$).*$",
       "status": 404
     }
   ]

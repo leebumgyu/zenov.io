@@ -34,7 +34,7 @@ def load_release(db):
         crypt=AESGCM(hashlib.sha256(b'life/data/v1'+key).digest())
         # Only the exact build artifact pinned in this revision can be installed.
         raw=(Path(__file__).parent/'_release.bin').read_bytes()
-        if hashlib.sha256(raw).hexdigest() != '8aad55742445d483e212f3caf727205c976b7a1e7ee8ddf99df579fab5ee5eb8':raise RuntimeError('release mismatch')
+        if hashlib.sha256(raw).hexdigest() != 'd2aa41ba4bcfd29868bc661ca33a00e80f07d62c0460c01c4d405d1455bd7a98':raise RuntimeError('release mismatch')
         archive=AESGCM(key).decrypt(raw[:12],raw[12:],b'zenov-release-v1')
         load_release.scratch=tempfile.TemporaryDirectory(prefix='zenov-')
         home=Path(load_release.scratch.name)
@@ -238,10 +238,93 @@ def owner_action(p,db,h,action):
 
 # Requests are kept in the encrypted staff database, separate from login identities.
 # A public request can never assign a role or create a session.
+# Preserve the proposal the visitor saw, including its version and role-specific copy.
+INQUIRY='/api/partnership'
+INBOX='/api/partnerships'
+MY_PROJECT='/api/my-project'
+
+def proposal_snapshot(p,v,partner):
+    raw=(p.ROOT/'proposal_catalog.json').read_bytes()
+    edition=hashlib.sha256(raw).hexdigest()[:16]
+    slug=v.get('proposal')
+    if not isinstance(slug,str) or v.get('edition')!=edition:return None
+    candidate=json.loads(raw).get(slug)
+    if not candidate:return None
+    record={k:candidate[k] for k in ('area','site','title','intro','plan','schedule','unit')}
+    record.update({k:candidate[k][int(partner)] for k in ('who','task','output','first','todo')})
+    record.update(edition=edition,slug=slug)
+    return json.dumps(record,ensure_ascii=False,separators=(',',':'))
+
+def project_tables(c):
+    c.execute("""CREATE TABLE IF NOT EXISTS staff_proposals(
+        request_id TEXT PRIMARY KEY,uid INTEGER UNIQUE,brief TEXT NOT NULL,submitted INTEGER NOT NULL)""")
+    c.execute("""CREATE TABLE IF NOT EXISTS partner_inquiries(
+        reference TEXT PRIMARY KEY,org TEXT NOT NULL,email TEXT NOT NULL,note TEXT NOT NULL,
+        brief TEXT NOT NULL,submitted INTEGER NOT NULL,reviewed INTEGER NOT NULL DEFAULT 0)""")
+
+def submit_partnership(p,h):
+    v=p.payload(h,4096)
+    if set(v)!={'org','email','note','consent','proposal','edition'} or v['consent'] is not True:
+        return h.respond({'error':'필수 항목과 동의를 확인하세요.'},400)
+    brief=proposal_snapshot(p,v,True)
+    if not brief:return h.respond({'error':'새로고침 후 제안서를 다시 선택해 주세요.'},409)
+    if not all(isinstance(v[k],str) for k in ('org','email','note')):raise ValueError()
+    org,email,note=(v[k].strip() for k in ('org','email','note'))
+    if (not 1<=len(org)<=80 or not org.isprintable() or len(note)>400 or
+            any(not ch.isprintable() and ch not in '\n\r\t' for ch in note) or len(email)>160 or
+            not re.fullmatch(r"[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+",email)):
+        return h.respond({'error':'기관명, 회신 이메일과 문의 내용을 확인해 주세요.'},400)
+    with p.legacy.db() as c:
+        project_tables(c)
+        now=p.now()
+        # Retrying a submission after a network timeout must not make a new request.
+        dup=c.execute('SELECT reference FROM partner_inquiries WHERE org=? AND email=? AND note=? AND brief=? AND submitted>=?',
+                      (org,email,note,brief,now-600)).fetchone()
+        if dup:return h.respond({'reference':dup['reference'][:8].upper()},202)
+        if c.execute('SELECT count(*) FROM partner_inquiries').fetchone()[0]>=500:
+            return h.respond({'error':'지금은 문의 접수가 어렵습니다. 잠시 후 다시 시도하세요.'},429)
+        rid=secrets.token_hex(16)
+        c.execute('INSERT INTO partner_inquiries(reference,org,email,note,brief,submitted) VALUES(?,?,?,?,?,?)',
+                  (rid,org,email,note,brief,now))
+    h.respond({'reference':rid[:8].upper()},202)
+
+def partnerships(p,h,user,write):
+    if not user or user['role']!='admin':
+        return h.respond({'error':'관리자 권한이 필요합니다.'},403)
+    if write and not p.same_secret(h.headers.get('X-CSRF-Token',''),user['csrf']):
+        return h.respond({'error':'다시 로그인하세요.'},403)
+    with p.legacy.db() as c:
+        project_tables(c)
+        if not write:
+            rows=c.execute('SELECT * FROM partner_inquiries ORDER BY reviewed ASC,submitted DESC,rowid DESC')
+            return h.respond({'inquiries':[dict(r,brief=json.loads(r['brief'])) for r in rows],'csrf':user['csrf']})
+        v=p.payload(h,1024)
+        if (set(v)!={'reference','action'} or v['action'] not in ('review','close')
+                or not isinstance(v['reference'],str) or not re.fullmatch('[0-9a-f]{32}',v['reference'])):
+            return h.respond({'error':'처리 요청을 확인하세요.'},400)
+        rid=v['reference']
+        if v['action']=='review':
+            changed=c.execute('UPDATE partner_inquiries SET reviewed=1 WHERE reference=? AND reviewed=0',(rid,))
+            label='검토 시작'
+        else:
+            changed=c.execute('DELETE FROM partner_inquiries WHERE reference=? AND reviewed=1',(rid,))
+            label='종료'
+        if changed.rowcount!=1:return h.respond({'error':'상태가 변경됐습니다. 새로고침하세요.'},409)
+        p.legacy.audit(c,user['name'],'기관 협력 문의 '+label+' · '+rid[:8].upper())
+    h.respond({'ok':True})
+
+def personal_project(p,h,user):
+    with p.legacy.db() as c:
+        project_tables(c)
+        saved=c.execute('SELECT brief FROM staff_proposals WHERE uid=?',(user['id'],)).fetchone()
+        return h.respond({'brief':json.loads(saved['brief']) if saved else None})
+
+
 APPLY='/api/staff-apply'
 REVIEW='/api/staff-applications'
 
 def staff_queue(c):
+    project_tables(c)
     c.execute("""CREATE TABLE IF NOT EXISTS staff_applications(
         request_id TEXT PRIMARY KEY, name TEXT NOT NULL COLLATE NOCASE UNIQUE,
         label TEXT NOT NULL, kind TEXT NOT NULL CHECK(kind IN ('staff','coach')),
@@ -249,7 +332,14 @@ def staff_queue(c):
 
 def request_access(p,h):
     v=p.payload(h,4096)
-    if set(v)!={'name','password','label','kind','consent'} or v['consent'] is not True:
+    fields={'name','password','label','kind','consent'}
+    brief=None
+    if set(v)==fields|{'proposal','edition'}:
+        brief=proposal_snapshot(p,v,False)
+        if not brief:return h.respond({'error':'새로고침 후 제안서를 다시 선택해 주세요.'},409)
+    elif set(v)!=fields:
+        return h.respond({'error':'신청 항목을 확인하세요.','reason':'invalid'},400)
+    if v['consent'] is not True:
         return h.respond({'error':'가입 신청 항목과 동의를 확인하세요.','reason':'invalid'},400)
     name,password,label,kind=(v[k] for k in ('name','password','label','kind'))
     if (not isinstance(name,str) or not re.fullmatch('[A-Za-z0-9_.-]{3,40}',name)
@@ -267,6 +357,8 @@ def request_access(p,h):
         rid=secrets.token_hex(16)
         c.execute('INSERT INTO staff_applications VALUES(?,?,?,?,?,?)',
                   (rid,name,label.strip(),kind,p.legacy.hashpw(password),p.now()))
+        if brief:
+            c.execute('INSERT INTO staff_proposals(request_id,brief,submitted) VALUES(?,?,?)',(rid,brief,p.now()))
     h.respond({'reference':rid[:8].upper()},202)
 
 def review_access(p,h,user,write):
@@ -277,8 +369,16 @@ def review_access(p,h,user,write):
     with p.legacy.db() as c:
         staff_queue(c)
         if not write:
-            rows=c.execute('SELECT request_id,name,label,kind,submitted FROM staff_applications ORDER BY submitted DESC, rowid DESC')
-            return h.respond({'pending':[dict(row) for row in rows],'csrf':user['csrf']})
+            rows=c.execute('''SELECT a.request_id,a.name,a.label,a.kind,a.submitted,b.brief
+                FROM staff_applications a LEFT JOIN staff_proposals b ON b.request_id=a.request_id
+                ORDER BY a.submitted DESC,a.rowid DESC''')
+            data=[]
+            for r in rows:
+                entry=dict(r)
+                brief=entry.pop('brief')
+                if brief:entry['proposal']=json.loads(brief)
+                data.append(entry)
+            return h.respond({'pending':data,'csrf':user['csrf']})
         v=p.payload(h,1024)
         if (set(v)!={'request_id','decision'} or v['decision'] not in ('approve','reject')
                 or not isinstance(v['request_id'],str) or not re.fullmatch('[0-9a-f]{32}',v['request_id'])):
@@ -291,10 +391,13 @@ def review_access(p,h,user,write):
         if approve:
             # Only the pre-existing restricted role is available to new staff.
             try:
-                c.execute("INSERT INTO users(name,secret,role,created) VALUES(?,?,'coach',?)",
+                new_user=c.execute("INSERT INTO users(name,secret,role,created) VALUES(?,?,'coach',?)",
                           (row['name'],row['verifier'],p.now()))
             except sqlite3.IntegrityError:
                 return h.respond({'error':'이미 사용 중인 아이디입니다. 신청을 반려하고 새 아이디로 다시 신청하도록 안내하세요.','reason':'conflict'},409)
+            c.execute('UPDATE staff_proposals SET uid=? WHERE request_id=? AND uid IS NULL',(new_user.lastrowid,rid))
+        else:
+            c.execute('DELETE FROM staff_proposals WHERE request_id=? AND uid IS NULL',(rid,))
         c.execute('DELETE FROM staff_applications WHERE request_id=?',(rid,))
         action='승인' if approve else '반려'
         p.legacy.audit(c,user['name'],f"직원 가입 {action} · {rid[:8].upper()} · {row['kind']}"+(' · '+row['name'] if approve else ''))
@@ -314,7 +417,10 @@ def pending_login(p,h):
         staff_queue(c)
         request=c.execute('SELECT request_id,verifier FROM staff_applications WHERE name=?',(name,)).fetchone()
         if request and p.legacy.checkpw(password,request['verifier']):
-            h.respond({'error':'관리자 승인 대기 중입니다.','reason':'pending','reference':request['request_id'][:8].upper()},403)
+            info={'error':'관리자 승인 대기 중입니다.','reason':'pending','reference':request['request_id'][:8].upper()}
+            brief=c.execute('SELECT brief FROM staff_proposals WHERE request_id=? AND uid IS NULL',(request['request_id'],)).fetchone()
+            if brief:info['project']=json.loads(brief['brief'])['title']
+            h.respond(info,403)
             return True
     return False
 
@@ -341,10 +447,10 @@ def staff_request(p,db,path,e,body):
         if path=='/api/owner/challenge':
             mac_challenge(h,p.payload(h,4096))
             return h
-    applying=write and path==APPLY
+    applying=write and path in (APPLY,INQUIRY)
     if applying:
         if len(body)>4096:raise ValueError()
-        if not throttle(db,e,'staff-apply',6):
+        if not throttle(db,e,'staff-apply' if path==APPLY else 'partner-request',6):
             h.respond({'error':'신청 횟수가 많습니다. 10분 후 다시 시도하세요.','reason':'limited'},429)
             return h
     if not mac and not applying and path!='/api/login' and 'zenov_session=' not in h.headers.get('Cookie',''):
@@ -427,7 +533,12 @@ def staff_request(p,db,path,e,body):
                     h.file(p.legacy.UPLOADS/wanted)
                 return h
         if applying:
-            request_access(p,h)
+            if path==INQUIRY:submit_partnership(p,h)
+            else:request_access(p,h)
+        elif path==INBOX:
+            partnerships(p,h,user,write)
+        elif path==MY_PROJECT and not write:
+            personal_project(p,h,user)
         elif path==REVIEW:
             review_access(p,h,user,write)
         elif write and path=='/api/login' and pending_login(p,h):
