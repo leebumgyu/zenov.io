@@ -73,6 +73,12 @@ dialog{padding:25px 21px}.summary,.quick{grid-template-columns:1fr;gap:12px}.qui
 @media(max-width:370px){.brand span{display:none}.tools{gap:9px}.tiles h3{font-size:17px}.heading h2{font-size:22px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
+.staff-link{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;color:#ead5a4;font-weight:500}
+.staff-link span{color:inherit}.staff-link svg{width:16px;height:16px;stroke-width:1.8}
+.staff-link:hover{color:#fff6da;text-decoration:underline;text-underline-offset:4px}
+footer .staff-link{min-height:36px;padding:6px 13px;border:1px solid #ead5a455;border-radius:22px}
+@media(min-width:881px){.top nav{gap:clamp(14px,calc(6vw - 53px),42px)}nav .staff-link{font-size:14px}}
+@media(max-width:880px){nav .staff-link{grid-column:1 / -1;border-bottom:0}}
 #signup{padding:10px 16px;border-radius:30px;background:#f7e8bd;color:#113529;font-weight:650}
 #signup:hover{background:#fff3d4;color:#113529}
 #terms label{display:flex;align-items:flex-start;gap:9px;font-size:13px;line-height:1.55;font-weight:400}
