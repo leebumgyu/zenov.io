@@ -91,3 +91,41 @@ footer .wrap{flex-wrap:wrap;gap:20px}footer .wrap b{margin-right:auto}
 @media(max-width:970px){.brand span{display:none}.brand b{font-size:16px}nav a{font-size:13px}.tools{gap:9px}}
 @media(max-width:700px){.tools{gap:10px}.my{padding:7px 10px}#signup{font-size:13px;padding:8px 11px}.top{gap:5px}.brand img{width:28px;margin-right:6px}.tools button,.my{font-size:13px}footer .wrap{justify-content:flex-start}footer .wrap b{width:100%}}
 @media(max-width:370px){.top{width:94%}.tools{gap:6px}.brand b{font-size:14px}.my{padding:7px}#signup{padding:8px}.tools button,.my{font-size:12px}}
+
+/* Keep the seated figure in frame as the banner narrows. */
+@media(max-width:1212px){
+  .hero{background-position:76.6% 50%}
+  .ambient{bottom:16px}
+}
+@media(min-width:701px) and (max-width:760px){
+  .hero{background-position:73% 50%}
+  .start{gap:14px}
+}
+@media(max-width:550px){
+  .hero{
+    --sky:22%;
+    background-color:#102d24;
+    background-repeat:no-repeat;
+    background-size:auto calc(100% - var(--sky));
+    background-position:calc(76.6% - 22px) bottom;
+  }
+  .hero:before{
+    background:linear-gradient(#102d24 var(--sky),transparent calc(var(--sky) + 25%)),
+               linear-gradient(90deg,#031e19b8,transparent 88%),
+               linear-gradient(0deg,#031e1966,transparent 34%);
+  }
+  .stage{padding-top:40px}
+  .start{margin-top:22px;gap:16px}
+  .hero .primary{padding:12px 15px;gap:10px}
+  html:lang(en) .hero h1{font-size:clamp(38px,11vw,50px)}
+  .ambient{bottom:10px}
+}
+@media(max-width:380px){
+  .hero{--sky:30%;background-position:calc(76.6% - 16px) bottom}
+  .stage{padding-top:32px}
+  .hero p,html:lang(en) .hero p{max-width:76%;font-size:14px}
+  .hero h1{margin:16px 0 13px}
+  .hero .primary{font-size:13px;padding:11px 13px;gap:7px}
+  #watch{font-size:13px}
+}
+@media(min-width:2300px){.stage{min-height:30vw}}
