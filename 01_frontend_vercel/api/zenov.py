@@ -34,7 +34,7 @@ def load_release(db):
         crypt=AESGCM(hashlib.sha256(b'life/data/v1'+key).digest())
         # Only the exact build artifact pinned in this revision can be installed.
         raw=(Path(__file__).parent/'_release.bin').read_bytes()
-        if hashlib.sha256(raw).hexdigest() != '53a77bcb6aea77645e672ee6a2cf45596b0fc4f9113a16ed8047ca44d00fafaf':raise RuntimeError('release mismatch')
+        if hashlib.sha256(raw).hexdigest() != 'ebf8d70bcf6141b6cf36d89c21d2b1389682de10463b740dff1bcf05c30c6825':raise RuntimeError('release mismatch')
         archive=AESGCM(key).decrypt(raw[:12],raw[12:],b'zenov-release-v1')
         load_release.scratch=tempfile.TemporaryDirectory(prefix='zenov-')
         home=Path(load_release.scratch.name)
