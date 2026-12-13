@@ -529,7 +529,7 @@
         <button class="debug-only" type="button" id="samplePartnerButton" data-static-i18n="sample_partner">안산교통 143대 샘플 입력</button>
         <button class="debug-only" type="button" id="completeActionButton" data-static-i18n="complete_action">Next Action 완료</button>
         <button class="primary" type="button" id="savePartnerButton" data-static-i18n="save_update">저장하고 분석 업데이트</button>
-        <a class="button ghost" data-static-i18n="view_dashboard" href="/">ZENOV LIFE</a>
+        <a class="button ghost" href="/">ZENOV LIFE</a>
       </div>
       <div id="partnerSaveResult" class="summary-list">
         <div class="summary-row"><span class="label" data-analysis-i18n="partner_database">Partner Database</span><strong data-analysis-i18n="before_save">저장 전</strong><span class="pill amber" data-analysis-i18n="ready">READY</span></div>
@@ -2666,51 +2666,17 @@
       });
     }
 
-    async function notifyPartnerLeadEmail(partner) {
-      try {
-        const result = await apiJson('/api/partner-lead-email', {
-          method: 'POST',
-          body: JSON.stringify({ partner })
-        });
-        localStorage.setItem('zenovPartnerEmailStatus', JSON.stringify({
-          status: 'SENT',
-          recipients: result.recipients || [],
-          sent_at: new Date().toISOString()
-        }));
-        return { status: 'SENT', detail: result };
-      } catch (error) {
-        localStorage.setItem('zenovPartnerEmailStatus', JSON.stringify({
-          status: 'PENDING_EMAIL_PROVIDER',
-          error: error.message,
-          saved_at: new Date().toISOString()
-        }));
-        return { status: 'PENDING_EMAIL_PROVIDER', error };
-      }
-    }
-
     async function renderRecommendedActionCommands(partnerId) {
       const output = $('recommendedActionCommands');
-      if (!output || !partnerId) return; output.replaceChildren(); return;
-      try {
-        await apiJson('/api/v1/action-commands/generate', { method: 'POST', body: '{}' });
-        const result = await apiJson('/api/v1/action-commands');
-        const commands = (result.commands || []).filter((command) => command.partner_id === partnerId);
-        if (!commands.length) {
-          output.innerHTML = '<div class="summary-row"><span class="label">'+safe(wf('action_command'))+'</span><strong>'+safe(wf('no_action_command'))+'</strong><span class="pill amber">'+safe(wf('waiting'))+'</span></div>';
-          return;
-        }
-        const debugMode = document.body.classList.contains('debug-mode');
-        output.innerHTML = commands.map((command) => [
-          row(wf('recommended_action_label'), command.action_title, command.priority === 'HIGH' ? 'OK' : 'HOLD'),
-          row(wf('action_reason'), debugMode ? command.action_reason : workflowActionText(command.action_title || '')),
-          row(wf('owner_due'), (command.owner || '-') + ' / ' + (command.due_date || '-')),
-          row(wf('required_materials'), (command.required_materials || []).join(' / ')),
-          row(wf('expected_outcome'), (command.expected_outcome || []).join(' / ')),
-          row(wf('success_metric'), (command.success_metric || []).join(' / ')),
-          row(wf('current_status'), workflowStatus(command.action_status || 'TODO'), command.action_status === 'DONE' ? 'OK' : 'HOLD')
-        ].join('')).join('<div class="spacer"></div>');
-      } catch (error) {
-        output.innerHTML = '<div class="summary-row"><span class="label">'+safe(wf('action_command'))+'</span><strong>'+safe(wf('api_waiting'))+'</strong><span class="pill amber">HOLD</span></div>';
+      if (!output) return;
+      const summary = readDatabase().find(item => item.partner_id === partnerId);
+      const task = summary?.opportunity?.next_action || summary?.next_action;
+      output.replaceChildren();
+      if (typeof task === 'string' && task.trim()) {
+        const row = document.createElement('div');
+        row.className='summary-row';
+        row.textContent=task;
+        output.append(row);
       }
     }
 
@@ -4491,6 +4457,7 @@
         const result = await persistPartnerToServer(partner);
         savedPartner = result.partner || partner;
         storageStatus = result.saved ? 'SERVER DATABASE' : 'LOCAL CACHE FALLBACK';
+        localStorage.setItem('zenovPartnerEmailStatus',JSON.stringify({status:result.email_sent ? 'SENT' : 'PENDING_EMAIL_PROVIDER',saved_at:new Date().toISOString()}));
       } catch (error) {
         storageStatus = 'LOCAL CACHE FALLBACK';
       }

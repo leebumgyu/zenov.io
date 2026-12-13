@@ -34,7 +34,7 @@ def load_release(db):
         crypt=AESGCM(hashlib.sha256(b'life/data/v1'+key).digest())
         # Only the exact build artifact pinned in this revision can be installed.
         raw=(Path(__file__).parent/'_release.bin').read_bytes()
-        if hashlib.sha256(raw).hexdigest() != 'a7f6f9a7f0b38e1bd52d8d91e6a6a60f66b10766b75bc46eaa05b63a1e2b22cf':raise RuntimeError('release mismatch')
+        if hashlib.sha256(raw).hexdigest() != '901e91918354fe1fe0616f386a06aa03b6d6ddd62cb6c6874903b4f194cde9be':raise RuntimeError('release mismatch')
         archive=AESGCM(key).decrypt(raw[:12],raw[12:],b'zenov-release-v1')
         load_release.scratch=tempfile.TemporaryDirectory(prefix='zenov-')
         home=Path(load_release.scratch.name)
@@ -151,11 +151,53 @@ def staff_request(p,db,path,e,body):
             if path=='/' and not write:h.file(p.STAFF/'login.html')
             else:h.respond({'error':'직원 인증이 필요합니다.'},401)
             return h
+        if path=='/api/upload-media' and write:
+            if user['role']!='admin' or not p.same_secret(h.headers.get('X-CSRF-Token',''),user['csrf']):
+                h.respond({'error':'관리자 인증이 필요합니다.'},403)
+                return h
+            chunk=json.loads(body)
+            if not isinstance(chunk,dict):raise ValueError()
+            if 'batch' in chunk:
+                batch=chunk.get('batch')
+                i,n=chunk.get('part'),chunk.get('parts')
+                data=chunk.get('data')
+                if not (isinstance(batch,str) and re.fullmatch('[0-9a-f-]{36}',batch) and type(i)==type(n)==int and 0<=i<n<=6 and
+                        isinstance(data,str) and 0<len(data)<=2800000 and re.fullmatch('[a-zA-Z0-9+/=]+',data)):
+                    raise ValueError()
+                stamp=int(time.time())
+                key=hashlib.sha256((user['token']+batch).encode()).hexdigest()
+                db.execute("DELETE FROM media WHERE id LIKE 'part-%%' AND id<%s",('part-'+str(stamp-3600)+'-',))
+                if not throttle(db,e,'upload',90):
+                    h.respond({'error':'업로드가 많습니다. 잠시 후 다시 시도하세요.'},429)
+                    return h
+                suffix='-'+key+'-'
+                if i<n-1:
+                    db.execute("DELETE FROM media WHERE id LIKE %s",('part-%'+suffix+str(i),))
+                    mark='part-'+str(stamp)+suffix+str(i)
+                    db.execute("INSERT INTO media(id,body) VALUES(%s,%s)",(mark,protect(data.encode(),mark.encode())))
+                    h.respond({'received':i+1})
+                    return h
+                parts=db.execute("DELETE FROM media WHERE id LIKE %s RETURNING id,body",('part-%'+suffix+'%',)).fetchall()
+                prev={int(x['id'].rsplit('-',1)[-1]):reveal(x['body'],x['id'].encode()).decode() for x in parts}
+                if set(prev)!=set(range(i)):raise ValueError()
+                chunk['data']=''.join(prev[j] for j in range(i))+data
+                if len(chunk['data'])>16777216:raise ValueError()
+                body=json.dumps(chunk).encode()
+                h.rfile=io.BytesIO(body)
+                h.headers.replace_header('Content-Length',str(len(body)))
         if path.startswith('/assets/cms-') or path in ('/api/publish','/api/rollback'):
             wanted=path.split('/')[-1]
-            for item in db.execute('SELECT id,body FROM media WHERE id=%s OR %s',(wanted,write)):
+            for item in db.execute('SELECT id,body FROM media WHERE id=%s OR (%s AND left(id,4)=\'cms-\')',(wanted,write)):
                 if re.fullmatch(r'cms-[a-f0-9]{32}\.(mp3|wav|mp4)',item['id']):
                     (p.legacy.UPLOADS/item['id']).write_bytes(reveal(item['body'],item['id'].encode()))
+            if not write and re.fullmatch(r'cms-[a-f0-9]{32}\.(mp3|wav|mp4)',wanted) and (p.legacy.UPLOADS/wanted).is_file():
+                if user['role']!='admin':
+                    h.respond({'error':'관리자 권한이 필요합니다.'},403)
+                else:
+                    if not h.headers.get('Range') and (p.legacy.UPLOADS/wanted).stat().st_size>3*1024*1024:
+                        h.headers['Range']='bytes=0-'
+                    h.file(p.legacy.UPLOADS/wanted)
+                return h
         if path=='/api/password' and write:
             if not p.same_secret(h.headers.get('X-CSRF-Token',''),user['csrf']):
                 h.respond({'error':'다시 로그인하세요.'},403)
@@ -233,7 +275,7 @@ def app(e,start):
                 h=(staff_request if staff else member_request)(p,db,path,e,body)
             finally:conn.reset(token)
         return h.result(start)
-    except (ValueError,TypeError,UnicodeError,OverflowError):return fail(400,'입력 내용을 확인해 주세요.')
+    except (ValueError,TypeError,UnicodeError,OverflowError,RecursionError):return fail(400,'입력 내용을 확인해 주세요.')
     except Exception as exc:
         print('ZENOV service failure',type(exc).__name__,flush=True)
         return fail(503,'일시적으로 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.')
