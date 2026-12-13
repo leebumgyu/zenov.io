@@ -34,7 +34,7 @@ def load_release(db):
         crypt=AESGCM(hashlib.sha256(b'life/data/v1'+key).digest())
         # Only the exact build artifact pinned in this revision can be installed.
         raw=(Path(__file__).parent/'_release.bin').read_bytes()
-        if hashlib.sha256(raw).hexdigest() != 'f1c8d3708567758c3272b21d331911a2c31df547e34ff45c54320bb04d6b1b9e':raise RuntimeError('release mismatch')
+        if hashlib.sha256(raw).hexdigest() != 'a7373c80ad48336a35332b573e419257db42b2be319f64734b9ab8acc1714741':raise RuntimeError('release mismatch')
         archive=AESGCM(key).decrypt(raw[:12],raw[12:],b'zenov-release-v1')
         load_release.scratch=tempfile.TemporaryDirectory(prefix='zenov-')
         home=Path(load_release.scratch.name)
@@ -240,6 +240,9 @@ def staff_request(p,db,path,e,body):
     class Staff(Bridge,p.Staff):pass
     h=Staff(path,e,body)
     write=h.command=='POST'
+    if not write and path=='/api/entry' and 'zenov_session=' not in h.headers.get('Cookie',''):
+        h.respond({'signedIn':False})
+        return h
     if not write and path=='/official-logo.png':
         h.file(p.STAFF/'official-logo.png')
         return h
@@ -280,6 +283,9 @@ def staff_request(p,db,path,e,body):
             return h
         with p.legacy.db() as c:
             user=h.auth(c)
+        if not write and path=='/api/entry':
+            h.respond({'signedIn':bool(h.allowed(user))})
+            return h
         if not mac and not h.allowed(user) and not (path=='/api/login' and write):
             if path=='/' and not write:h.file(p.STAFF/'login.html')
             else:h.respond({'error':'직원 인증이 필요합니다.'},401)

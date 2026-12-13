@@ -23,7 +23,7 @@
       }
     },
     {
-      "src": "^/(life|control)$",
+      "src": "^/(life|control|customer)$",
       "status": 308,
       "headers": {
         "Location": "/$1/"
@@ -52,7 +52,14 @@
     },
     {
       "src": "^/(|index\\.html)$",
-      "dest": "/index.html",
+      "dest": "/api/zenov?zroute=control/",
+      "headers": {
+        "Cache-Control": "private, no-store"
+      }
+    },
+    {
+      "src": "^/customer/(|index\\.html)$",
+      "dest": "/customer/index.html",
       "headers": {
         "Cache-Control": "no-cache",
         "X-Frame-Options": "DENY",

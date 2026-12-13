@@ -41,7 +41,7 @@ function language(){
   $('list').replaceChildren();
   for(const id of [...new Set([user?.recommendation||'ch01','ch04','dna06','dna01','ch05'])].slice(0,3)){
     const link=document.createElement('a');
-    link.href='life/#chapter='+id;
+    link.href='/life/#chapter='+id;
     link.append(node('small',id.toUpperCase()),node('span',chapters[id][lang]),q('.tiles a svg').cloneNode(true));
     $('list').append(link);
   }
@@ -61,7 +61,7 @@ function renderProfile(){
   text('goalTitle',t('오늘의 목표 '+p.minutes+'분',p.minutes+' minutes today'));
   text('target',t('오늘 '+num(seconds)+'분 실천',num(seconds)+' min practiced')+'   ·   '+percent+'%');
   $('fill').style.width=percent+'%';
-  $('go').href='life/#'+(p.mode==='mind'?'meditate':'move');
+  $('go').href='/life/#'+(p.mode==='mind'?'meditate':'move');
   q('#go span').textContent=p.mode==='mind'?t('명상 시작하기','Start meditation'):t('운동 시작하기','Start moving');
   const count=days.filter(d=>d.total>0).length;
   text('activity',t(count+'일 실천',count+(count===1?' active day':' active days')));
@@ -84,7 +84,7 @@ function renderProfile(){
   }
   text('mealCount',meals+' / 21');
   text('rec',chapters[user.recommendation][lang]);
-  $('recommended').href='life/#chapter='+user.recommendation;
+  $('recommended').href='/life/#chapter='+user.recommendation;
   $('recent').replaceChildren();
   for(const x of items.reverse().sort((a,b)=>b.day.localeCompare(a.day)).slice(0,5)){
     const title=chapters[x.chapterId]?.[lang]||({med:t('명상','Meditation'),move:t('운동','Movement'),endurance:t('지구력 운동','Endurance')})[x.type]||t('실천','Practice');
@@ -137,7 +137,7 @@ document.addEventListener('click',e=>{
   const a=e.target.closest('a');
   if(!a)return;
   const dest=a.getAttribute('href');
-  if(!user&&(dest==='#me'||dest?.startsWith('life/'))){
+  if(!user&&(dest==='#me'||dest?.startsWith('/life/'))){
     e.preventDefault();$('movie').close();auth(dest);
   }
 });
@@ -156,14 +156,14 @@ $('sound').onpause=$('sound').onplay=musicLabel;
 $('watch').onclick=()=>{
   $('sound').pause();
   const id=user?.recommendation||'ch01',ch=chapters[id],v=q('#movie video');
-  text('movieTitle',ch[lang]);v.poster='life/'+ch.poster;v.src='life/'+ch.video;
+  text('movieTitle',ch[lang]);v.poster='/life/'+ch.poster;v.src='/life/'+ch.video;
   v.replaceChildren();
   if(lang==='en'){
     const tr=document.createElement('track');
     tr.kind='subtitles';tr.label='English';tr.srclang='en';tr.default=true;
-    tr.src='life/subtitles/'+id+'.en.vtt';v.append(tr);
+    tr.src='/life/subtitles/'+id+'.en.vtt';v.append(tr);
   }
-  $('detail').href='life/#chapter='+id;$('movie').showModal();
+  $('detail').href='/life/#chapter='+id;$('movie').showModal();
   v.play().catch(()=>{});
 };
 $('movie').onclose=()=>q('#movie video').pause();
@@ -178,13 +178,13 @@ $('deletion').onclose=()=>$('deleteForm').reset();
 $('deleteForm').onsubmit=async e=>{
  e.preventDefault();
  const form=e.target;
- try{await request('/delete',{password:form.elements.password.value});location.replace('/')}
+ try{await request('/delete',{password:form.elements.password.value});location.replace('/customer/')}
  catch(err){form.querySelector('[role=alert]').textContent=err.message}
 };
 $('switch').onclick=()=>authMode(!register);
 $('auth').onclose=()=>{
   $('authForm').reset();
-  if(!user&&!$('submit').disabled&&['#me','#signup'].includes(location.hash))history.replaceState({},'','/');
+  if(!user&&!$('submit').disabled&&['#me','#signup'].includes(location.hash))history.replaceState({},'','/customer/');
 };
 $('authForm').onsubmit=async e=>{
   e.preventDefault();const f=e.target,x=Object.fromEntries(new FormData(f));
@@ -194,7 +194,7 @@ $('authForm').onsubmit=async e=>{
   try{
     await request(register?'/register':'/login',{name:x.name,password:x.password,...(register?{nickname:x.nickname,consent:x.consent==='on'&&x.activity==='on'}:{})});
     f.reset();
-    if(destination==='#me'){history.replaceState({},'','/#me');await refresh();$('auth').close()}else location.replace(destination);
+    if(destination==='#me'){history.replaceState({},'','/customer/#me');await refresh();$('auth').close()}else location.replace(destination);
   }catch(err){msg.textContent=err.message}
   finally{$('switch').disabled=$('submit').disabled=false}
 };
@@ -213,7 +213,7 @@ $('editForm').onsubmit=async e=>{
   finally{button.disabled=false}
 };
 $('logout').onclick=async()=>{
-  try{await request('/logout',{});location.replace('/')}catch(e){warn(e.message)}
+  try{await request('/logout',{});location.replace('/customer/')}catch(e){warn(e.message)}
 };
 window.addEventListener('hashchange',()=>{if(location.hash==='#me')window.scrollTo(0,0);refresh().catch(e=>warn(e.message))});
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
@@ -230,10 +230,10 @@ setInterval(()=>{if(user)check()},12000);
 async function init(){
   if(new URLSearchParams(location.search).get('enter')==='life'){
     const hash=location.hash;
-    if(hash==='#me'){history.replaceState({},'','/#me');await refresh();return}
-    history.replaceState({},'','/');
+    if(hash==='#me'){history.replaceState({},'','/customer/#me');await refresh();return}
+    history.replaceState({},'','/customer/');
     await refresh();
-    if(!user)auth('life/'+hash);else location.replace('life/'+hash);
+    if(!user)auth('/life/'+hash);else location.replace('/life/'+hash);
   }else await refresh();
 }
 init().catch(e=>warn(e.message));
