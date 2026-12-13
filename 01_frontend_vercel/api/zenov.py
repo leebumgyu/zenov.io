@@ -1,47 +1,239 @@
-import os, hashlib, hmac, json, re
+"""ZENOV production adapter. Only named application routes reach the two handlers."""
+import base64,contextlib,contextvars,hashlib,hmac,importlib,io,json,mimetypes,os,re,secrets,sqlite3,sys,tempfile,threading,time,zipfile
+from email.message import Message
+from pathlib import Path
+from types import SimpleNamespace
+from http import HTTPStatus
+from urllib.parse import parse_qs,urlsplit,unquote
 import psycopg, certifi
 from psycopg.rows import dict_row
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+ORIGIN='https://www.zenov.io'
+HOST=urlsplit(ORIGIN).netloc
+conn=contextvars.ContextVar('db')
+init_lock=threading.Lock()
+staff_lock=threading.Lock()
+package=None
+crypt=None
 
 def connect():
-    url=os.getenv('DATABASE_URL') or os.getenv('POSTGRES_URL') or os.getenv('POSTGRES_URL_NON_POOLING')
+    url=os.environ.get('DATABASE_URL') or os.environ.get('POSTGRES_URL') or os.environ.get('POSTGRES_URL_NON_POOLING')
     return psycopg.connect(url,connect_timeout=8,sslmode='verify-full',sslrootcert=certifi.where(),prepare_threshold=None,row_factory=dict_row)
 
-SCHEMA="""
-CREATE SCHEMA IF NOT EXISTS zenov_life;
-SET LOCAL search_path=zenov_life,pg_catalog;
-CREATE TABLE IF NOT EXISTS installation(id int PRIMARY KEY CHECK (id=1), release_key bytea NOT NULL, initial_verifier text, staff bytea);
-CREATE TABLE IF NOT EXISTS members(id serial PRIMARY KEY,name text NOT NULL, secret text NOT NULL,nickname text NOT NULL,created bigint NOT NULL,
-enabled integer NOT NULL DEFAULT 1, recommendation text NOT NULL DEFAULT 'ch01', body text NOT NULL DEFAULT '{}',revision integer NOT NULL DEFAULT 0,
-edited bigint, version integer NOT NULL DEFAULT 0, consent_at timestamptz default now());
-CREATE UNIQUE INDEX IF NOT EXISTS member_unique ON members(lower(name));
-CREATE TABLE IF NOT EXISTS logins(digest text PRIMARY KEY,uid integer NOT NULL REFERENCES members(id) ON DELETE CASCADE,csrf text NOT NULL,expires bigint NOT NULL);
-CREATE INDEX IF NOT EXISTS logins_member ON logins(uid);
-CREATE INDEX IF NOT EXISTS logins_expiry ON logins(expires);
-CREATE TABLE IF NOT EXISTS actions(actor text,uid integer,action text,at bigint);
-CREATE TABLE IF NOT EXISTS throttle(id text PRIMARY KEY, requests integer NOT NULL,until_ts bigint NOT NULL);
-CREATE TABLE IF NOT EXISTS media(id text PRIMARY KEY,body bytea NOT NULL);
-REVOKE ALL ON SCHEMA zenov_life FROM PUBLIC;
-REVOKE ALL ON ALL TABLES IN SCHEMA zenov_life FROM PUBLIC;
-"""
+def protect(b,context):
+    nonce=os.urandom(12)
+    return nonce+crypt.encrypt(nonce,b,context)
+def reveal(b,context):
+    return crypt.decrypt(b[:12],b[12:],context)
+
+def load_release(db):
+    global package,crypt
+    with init_lock:
+        if package:return package
+        key=db.execute('SELECT release_key FROM installation WHERE id=1').fetchone()['release_key']
+        crypt=AESGCM(hashlib.sha256(b'life/data/v1'+key).digest())
+        # Only the exact build artifact pinned in this revision can be installed.
+        raw=(Path(__file__).parent/'_release.bin').read_bytes()
+        if hashlib.sha256(raw).hexdigest() != 'a7f6f9a7f0b38e1bd52d8d91e6a6a60f66b10766b75bc46eaa05b63a1e2b22cf':raise RuntimeError('release mismatch')
+        archive=AESGCM(key).decrypt(raw[:12],raw[12:],b'zenov-release-v1')
+        load_release.scratch=tempfile.TemporaryDirectory(prefix='zenov-')
+        home=Path(load_release.scratch.name)
+        with zipfile.ZipFile(io.BytesIO(archive)) as z:z.extractall(home)
+        for dest,source in json.loads((home/'_links.json').read_text()).items():
+            (home/dest).parent.mkdir(parents=True,exist_ok=True)
+            os.link(home/source,home/dest)
+        sys.path.insert(0,str(home))
+        importlib.import_module('zenov_format').decode=decode_member
+        sys.dont_write_bytecode=True
+        site=importlib.import_module('zenov_portal')
+        site.customer_db=customer_db
+        package=site
+        return site
+
+class CustomerData:
+    def execute(self,q,args=()):
+        if q=='BEGIN IMMEDIATE':self.write=True;return
+        if 'SELECT m.*' in q and getattr(self,'write',False):q+=' FOR UPDATE OF m'
+        if q.startswith('INSERT INTO members'):q+=' ON CONFLICT DO NOTHING'
+        if 'SELECT * FROM members WHERE name=?' in q:q=q.replace('name=?','lower(name)=lower(?)')
+        if q.startswith('UPDATE members SET enabled'):args=(int(args[0]),*args[1:])
+        if q.startswith('UPDATE members SET nickname'):
+            args=(args[0],base64.b64encode(protect(args[1].encode(),b'life:'+str(args[-1]).encode())).decode(),*args[2:])
+        cur=conn.get().execute(q.replace('?','%s'),args)
+        if q.startswith('INSERT INTO members') and not cur.rowcount:raise sqlite3.IntegrityError()
+        return cur
+    def commit(self):pass
+
+@contextlib.contextmanager
+def customer_db():
+    yield CustomerData()
+
+def decode_member(m):
+    if m and m['body']!='{}':
+        m['body']=reveal(base64.b64decode(m['body']),b'life:'+str(m['id']).encode()).decode()
+    return m
+
+class Bridge:
+    def __init__(self,path,e,body):
+        self.path=path
+        self.command=e['REQUEST_METHOD']
+        self.server=SimpleNamespace(public_origin=ORIGIN)
+        self.headers=Message()
+        for key,value in e.items():
+            if key.startswith('HTTP_') and isinstance(value,str):self.headers[key[5:].replace('_','-')]=value
+        self.headers['Content-Length']=str(len(body))
+        self.headers['Content-Type']=e.get('CONTENT_TYPE','')
+        self.rfile=io.BytesIO(body)
+        self.wfile=io.BytesIO()
+        self.status=500
+        self.out={}
+    def host_ok(self):return self.headers.get('Host')==HOST
+    def origin_ok(self):return self.headers.get('Origin')==ORIGIN
+    def send_response(self,status,*a):self.status=status
+    def send_header(self,k,v):
+        if k.lower()=='set-cookie':
+            if 'Secure' not in v:v+='; Secure'
+            if v.startswith('zenov_session='):v=v.replace('Path=/;', 'Path=/control;')
+        if k=='Location' and isinstance(self,package.Staff):v='/control'+v
+        self.out[k]=str(v)
+    def end_headers(self):pass
+    def result(self,start):
+        body=self.wfile.getvalue()
+        self.out['Cache-Control']='private, no-store'
+        self.out['Content-Length']=str(len(body))
+        start(str(self.status)+' '+HTTPStatus(self.status).phrase,list(self.out.items()))
+        return [body]
+
+def throttle(db,e,area,maximum):
+    ip=e.get('HTTP_X_VERCEL_FORWARDED_FOR') or e.get('HTTP_X_FORWARDED_FOR') or e.get('REMOTE_ADDR') or 'unknown'
+    key=hashlib.sha256((area+':'+ip.split(',')[0].strip()).encode()).hexdigest()
+    now=int(time.time())
+    db.execute('DELETE FROM throttle WHERE until_ts < %s',(now,))
+    n=db.execute('INSERT INTO throttle VALUES(%s,1,%s) ON CONFLICT (id) DO UPDATE SET requests=throttle.requests+1 RETURNING requests',(key,now+600)).fetchone()['requests']
+    return n<=maximum
+
+def staff_request(p,db,path,e,body):
+    class Staff(Bridge,p.Staff):pass
+    h=Staff(path,e,body)
+    write=h.command=='POST'
+    if not write and path=='/official-logo.png':
+        h.file(p.STAFF/'official-logo.png')
+        return h
+    if not write and path=='/' and 'zenov_session=' not in h.headers.get('Cookie',''):
+        h.file(p.STAFF/'login.html')
+        return h
+    if path!='/api/login' and 'zenov_session=' not in h.headers.get('Cookie',''):
+        h.respond({'error':'관리자 로그인이 필요합니다.'},401)
+        return h
+    if write and path in ('/api/login','/api/password') and not throttle(db,e,'staff',15):
+        h.respond({'error':'잠시 후 다시 시도하세요.'},429)
+        return h
+    with staff_lock,tempfile.TemporaryDirectory(prefix='control-') as directory:
+        temp=Path(directory)
+        row=db.execute('SELECT staff,initial_verifier FROM installation WHERE id=1'+(' FOR UPDATE' if write else '')).fetchone()
+        old=row['staff']
+        f=temp/'zenov_local.sqlite3'
+        p.legacy.DB=f
+        p.legacy.UPLOADS=temp/'uploads'
+        p.legacy.UPLOADS.mkdir()
+        if old:
+            f.write_bytes(reveal(old,b'staff:v1'))
+        elif write and path=='/api/login' and row['initial_verifier']:
+            p.control.configure_data(temp)
+            with p.legacy.db() as c:
+                c.execute("INSERT INTO users(name,secret,role,created) VALUES(?,?,'admin',?)",('zenov_admin',row['initial_verifier'],p.now()))
+        else:
+            h.respond({'error':'관리자 로그인이 필요합니다.'},401)
+            return h
+        with p.legacy.db() as c:
+            user=h.auth(c)
+        if not h.allowed(user) and not (path=='/api/login' and write):
+            if path=='/' and not write:h.file(p.STAFF/'login.html')
+            else:h.respond({'error':'직원 인증이 필요합니다.'},401)
+            return h
+        if path.startswith('/assets/cms-') or path in ('/api/publish','/api/rollback'):
+            wanted=path.split('/')[-1]
+            for item in db.execute('SELECT id,body FROM media WHERE id=%s OR %s',(wanted,write)):
+                if re.fullmatch(r'cms-[a-f0-9]{32}\.(mp3|wav|mp4)',item['id']):
+                    (p.legacy.UPLOADS/item['id']).write_bytes(reveal(item['body'],item['id'].encode()))
+        if path=='/api/password' and write:
+            if not p.same_secret(h.headers.get('X-CSRF-Token',''),user['csrf']):
+                h.respond({'error':'다시 로그인하세요.'},403)
+                return h
+            values=p.payload(h,4096)
+            current=values.get('current')
+            new=values.get('password')
+            if not isinstance(current,str) or not p.legacy.checkpw(current,user['secret']):
+                h.respond({'error':'현재 비밀번호가 맞지 않습니다.'},401)
+                return h
+            if not isinstance(new,str) or not 12<=len(new)<=128 or not new.strip() or current==new:
+                h.respond({'error':'현재와 다른 비밀번호를 12~128자로 입력하세요.'},400)
+                return h
+            with p.legacy.db() as c:
+                c.execute('UPDATE users SET secret=? WHERE id=?',(p.legacy.hashpw(new),user['id']))
+                c.execute('DELETE FROM sessions WHERE uid=?',(user['id'],))
+                p.legacy.audit(c,user['name'],'온라인 비밀번호 변경')
+            h.respond({'ok':True},cookie='zenov_session=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0')
+        elif write:h.do_POST()
+        else:h.do_GET()
+        if write and h.status<300:
+            with sqlite3.connect(f) as s:s.execute('PRAGMA wal_checkpoint(TRUNCATE)')
+            db.execute('UPDATE installation SET staff=%s,initial_verifier=NULL WHERE id=1',(protect(f.read_bytes(),b'staff:v1'),))
+            if path=='/api/upload-media':
+                for media in p.legacy.UPLOADS.iterdir():
+                    db.execute('INSERT INTO media VALUES(%s,%s) ON CONFLICT DO NOTHING',(media.name,protect(media.read_bytes(),media.name.encode())))
+    return h
+
+def member_request(p,db,path,e,body):
+    class Customer(Bridge,p.Customer):pass
+    h=Customer(path,e,body)
+    if h.command=='POST':
+        if path in ('/member/register','/member/login','/member/delete') and not throttle(db,e,'member',35):
+            h.fail(429,'잠시 후 다시 시도하세요.')
+            return h
+        if path=='/member/delete':
+            raw=p.payload(h,4096)
+            with customer_db() as c:user=p.identity(c,h.headers)
+            pw=raw.get('password')
+            if not user or not p.same_secret(h.headers.get('X-CSRF-Token',''),user['csrf']) or not isinstance(pw,str) or not p.legacy.checkpw(pw,user['secret']):
+                h.fail(403,'비밀번호를 확인해 주세요.')
+            else:
+                db.execute('DELETE FROM actions WHERE uid=%s',(user['id'],))
+                db.execute('DELETE FROM members WHERE id=%s',(user['id'],))
+                h.respond({'ok':True},cookie='life_session=; Path=/; HttpOnly; SameSite=Strict; Secure; Max-Age=0')
+        else:h.do_POST()
+    else:h.do_GET()
+    return h
+
 def app(e,start):
-    def reply(status,msg):
-        start(status,[('Content-Type','application/json'),('Cache-Control','no-store')])
-        return [json.dumps({'state':msg}).encode()]
-    if e.get('HTTP_HOST')!='www.zenov.io' or e.get('REQUEST_METHOD')!='POST' or e.get('CONTENT_TYPE')!='application/json':
-        return reply('404 Not Found','unavailable')
+    def fail(code,msg):
+        start(str(code)+' '+HTTPStatus(code).phrase,[('Content-Type','application/json; charset=utf-8'),('Cache-Control','no-store')])
+        return [json.dumps({'error':msg}).encode()]
+    if e.get('HTTP_HOST')!=HOST:return fail(404,'Not found')
+    if e.get('REQUEST_METHOD') not in ('GET','HEAD','POST'):return fail(405,'Method not allowed')
     try:
+        params=parse_qs(e.get('QUERY_STRING',''))
+        routes=params.get('zroute',[])
+        if len(routes)!=1:return fail(404,'Not found')
+        path='/'+routes[0].lstrip('/')
+        if not re.fullmatch(r'/(?:control|member|life)(?:/[A-Za-z0-9_.\-/]*)?',path) or '..' in path or '//' in path:return fail(404,'Not found')
+        staff=path=='/control' or path.startswith('/control/')
+        if staff:path=path[8:] or '/'
+        write=e['REQUEST_METHOD']=='POST'
+        if write and (e.get('HTTP_ORIGIN')!=ORIGIN or e.get('CONTENT_TYPE','').split(';')[0]!='application/json'):return fail(403,'Invalid request')
         n=int(e.get('CONTENT_LENGTH') or 0)
-        if not 0<n<512:return reply('400 Bad Request','rejected')
-        raw=e['wsgi.input'].read(n)
-        if not hmac.compare_digest(hashlib.sha256(raw).hexdigest(),'7287f9798d367e89c78d6e5ee45512b2853715e891beb2ce5734d9a9a29794db'):
-            return reply('403 Forbidden','rejected')
-        obj=json.loads(raw)
+        if not 0<=n<=(4250000 if staff and path=='/api/upload-media' else 2000000 if path=='/member/records' else 450000 if staff else 4096):return fail(413,'Request too large')
+        body=e['wsgi.input'].read(n) if write else b''
         with connect() as db:
-            db.execute(SCHEMA)
-            result=db.execute('INSERT INTO installation(id,release_key,initial_verifier) VALUES(1,%s,%s) ON CONFLICT DO NOTHING',
-                             (bytes.fromhex(obj['key']),obj['verifier']))
-            same=db.execute('SELECT release_key FROM installation WHERE id=1').fetchone()
-            if same['release_key']!=bytes.fromhex(obj['key']):return reply('409 Conflict','exists')
-        return reply('200 OK','prepared')
-    except Exception:
-        return reply('503 Service Unavailable','unavailable')
+            db.execute('SET LOCAL search_path=zenov_life,pg_catalog')
+            db.execute("SET LOCAL lock_timeout='6s'")
+            token=conn.set(db)
+            try:
+                p=load_release(db)
+                h=(staff_request if staff else member_request)(p,db,path,e,body)
+            finally:conn.reset(token)
+        return h.result(start)
+    except (ValueError,TypeError,UnicodeError,OverflowError):return fail(400,'입력 내용을 확인해 주세요.')
+    except Exception as exc:
+        print('ZENOV service failure',type(exc).__name__,flush=True)
+        return fail(503,'일시적으로 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.')

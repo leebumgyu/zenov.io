@@ -1,13 +1,82 @@
 {
+  "functions": {
+    "api/zenov.py": {
+      "includeFiles": "api/_release.bin",
+      "maxDuration": 60
+    }
+  },
   "routes": [
+    {
+      "src": "^/(.*)$",
+      "headers": {
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "strict-origin-when-cross-origin",
+        "Permissions-Policy": "camera=(), microphone=(), geolocation=()"
+      },
+      "continue": true
+    },
     {
       "src": "^/life/sw\\.js$",
       "dest": "/maintenance-sw.js",
-      "headers": { "Cache-Control": "no-store" }
+      "headers": {
+        "Cache-Control": "no-store"
+      }
     },
     {
-      "src": "^/(?!api/site-offline$|api/zenov$).*$",
-      "dest": "/api/site-offline"
+      "src": "^/(life|control)$",
+      "status": 308,
+      "headers": {
+        "Location": "/$1/"
+      }
+    },
+    {
+      "src": "^/(member|life|control)(/.*)?$",
+      "dest": "/api/zenov?zroute=$1$2",
+      "headers": {
+        "Cache-Control": "private, no-store"
+      }
+    },
+    {
+      "src": "^/partner$",
+      "status": 308,
+      "headers": {
+        "Location": "/partner/"
+      }
+    },
+    {
+      "src": "^/education$",
+      "status": 308,
+      "headers": {
+        "Location": "/education.html"
+      }
+    },
+    {
+      "src": "^/(|index\\.html)$",
+      "dest": "/index.html",
+      "headers": {
+        "Cache-Control": "no-cache",
+        "X-Frame-Options": "DENY",
+        "Content-Security-Policy": "default-src 'self'; connect-src 'self'; img-src 'self' data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-ancestors 'none'; form-action 'self'; object-src 'none'; base-uri 'none'"
+      }
+    },
+    {
+      "src": "^/partner/$",
+      "dest": "/partner/index.html"
+    },
+    {
+      "src": "^/education/$",
+      "dest": "/education/index.html"
+    },
+    {
+      "src": "^/(?:home\\.(?:js|css)|chapters\\.js|app\\.(?:css|js)|(?:dawn|logo|icon|practices)\\.png|locales/[a-zA-Z-]+\\.json|education(?:\\.html|/[a-zA-Z0-9_.-]+)|partner/index\\.html|api/partner-lead-email)$",
+      "headers": {
+        "Cache-Control": "no-cache"
+      },
+      "continue": true
+    },
+    {
+      "src": "^/(?!home\\.(?:js|css)$|chapters\\.js$|app\\.(?:css|js)$|(?:dawn|logo|icon|practices)\\.png$|locales/[a-zA-Z-]+\\.json$|education(?:\\.html|/[a-zA-Z0-9_.-]+)$|partner/index\\.html$|api/(?:partner-lead-email|zenov)$).*$",
+      "status": 404
     }
   ]
 }

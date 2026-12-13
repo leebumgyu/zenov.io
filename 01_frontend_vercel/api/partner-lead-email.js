@@ -28,7 +28,7 @@ function newLeadId() {
 }
 
 function row(label, value) {
-  return `<tr><td style="padding:8px 10px;border-bottom:1px solid #e7edf3;color:#64748b;width:190px;">${label}</td><td style="padding:8px 10px;border-bottom:1px solid #e7edf3;color:#111827;font-weight:600;">${value || '-'}</td></tr>`;
+  return `<tr><td style="padding:8px 10px;border-bottom:1px solid #e7edf3;color:#64748b;width:190px;">${label}</td><td style="padding:8px 10px;border-bottom:1px solid #e7edf3;color:#111827;font-weight:600;">${String(value || '-').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')}</td></tr>`;
 }
 
 function normalizePartner(payload) {
@@ -351,7 +351,7 @@ async function sendEmail(partner, leadId) {
 }
 
 module.exports = async function handler(req, res) {
-  if (req.method !== 'POST') {
+  if (req.headers.origin !== 'https://www.zenov.io' || req.method !== 'POST') {
     return json(res, 405, { ok: false, error: 'METHOD_NOT_ALLOWED' });
   }
 
@@ -362,6 +362,7 @@ module.exports = async function handler(req, res) {
     return json(res, 400, { ok: false, saved: false, error: 'INVALID_JSON' });
   }
 
+  if(!body?.partner || typeof body.partner !== 'object' || JSON.stringify(body).length>240000)return json(res,400,{ok:false});
   const partner = normalizePartner(body);
   let leadId = null;
 
@@ -372,7 +373,7 @@ module.exports = async function handler(req, res) {
       ok: false,
       saved: false,
       error: 'DB_SAVE_FAILED',
-      detail: clean(error.message)
+      detail: 'Please try again.'
     });
   }
 
@@ -383,16 +384,16 @@ module.exports = async function handler(req, res) {
       saved: true,
       email_sent: true,
       lead_id: leadId,
-      email
+      email: {sent:true}
     });
   } catch (error) {
-    return json(res, 502, {
+    return json(res, 200, {
       ok: false,
       saved: true,
       email_sent: false,
       error: 'EMAIL_SEND_FAILED',
       lead_id: leadId,
-      detail: error.detail || clean(error.message)
+      detail: 'Email pending'
     });
   }
 };
