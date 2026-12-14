@@ -129,3 +129,44 @@ footer .wrap{flex-wrap:wrap;gap:20px}footer .wrap b{margin-right:auto}
   #watch{font-size:13px}
 }
 @media(min-width:2300px){.stage{min-height:30vw}}
+
+/* LIFE footer and philosophy reader */
+footer .footer-info{display:flex;align-items:center;gap:20px}
+footer .footer-info button{min-height:44px}
+footer .footer-info button:hover{color:var(--cream)}
+#philosophy{
+  --gutter:clamp(20px,5vw,42px);
+  width:min(92%,740px);max-height:90vh;max-height:90dvh;
+  padding:0;overscroll-behavior:contain
+}
+#philosophy .dialogHead{
+  position:sticky;top:0;margin:0;padding:18px var(--gutter);
+  background:#fdfcf8;border-bottom:1px solid var(--line)
+}
+#philosophy h2{display:flex;align-items:center;gap:12px;font-size:clamp(20px,4vw,25px)}
+#philosophy .close{flex:none;width:42px;height:42px}
+#philosophy .statement{padding:26px var(--gutter) 34px}
+#philosophy p{margin:0;font-size:16px;line-height:1.8;color:#324e43;text-wrap:pretty}
+#philosophy p+p{margin-top:14px}
+#philosophy p:first-child,#philosophy p:last-child{
+  font:clamp(19px,3vw,22px)/1.55 var(--serif);letter-spacing:-.025em;
+  color:var(--green);text-wrap:balance
+}
+#philosophy p:last-child:before{content:"";display:block;width:42px;height:2px;background:#b09352;margin:24px 0 18px}
+html:has(#philosophy[open]){overflow:hidden}
+@media(max-width:700px){
+  footer .wrap{column-gap:12px;row-gap:8px}
+  footer .footer-info{gap:14px}
+  footer .wrap>a{justify-self:end}
+  #philosophy .dialogHead{padding-block:12px;gap:10px}
+  #philosophy .statement{padding-block:21px 26px}
+  #philosophy p{font-size:15px}
+}
+@media(max-width:380px){
+  footer .wrap{font-size:12px;column-gap:8px;row-gap:8px}
+  footer .footer-info{gap:10px}
+  footer .wrap .staff-link{padding-inline:8px}
+}
+@media(max-width:350px){
+  html:lang(en) footer .staff-link svg{display:none}
+}

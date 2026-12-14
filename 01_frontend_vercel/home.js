@@ -168,6 +168,11 @@ $('watch').onclick=()=>{
 };
 $('movie').onclose=()=>q('#movie video').pause();
 $('privacy').onclick=()=>$('info').showModal();
+$('openPhilosophy').onclick=()=>{
+  const dialog=$('philosophy');
+  dialog.showModal();
+  dialog.scrollTop=0;
+};
 document.querySelectorAll('dialog').forEach(d=>{
   d.querySelector('.close').onclick=()=>d.close();
 });

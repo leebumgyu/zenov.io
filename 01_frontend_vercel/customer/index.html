@@ -92,7 +92,7 @@
 <div id="recent"></div></div>
 <div class="buttons footbtn"><button id="leave" data-en="Delete account">회원 탈퇴</button><a href="./" data-en="Back home">홈으로</a><a href="/life/#life" data-en="Settings & data">개인 설정 및 데이터 관리</a></div>
 </main>
-<footer><div class="wrap"><b>ZENOV LIFE</b><a href="https://www.zenov.io/" data-en="Go to homepage">메인화면으로 가기</a><button id="privacy" data-en="Privacy & data">개인정보 안내</button><a class="staff-link" href="/control/"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="11" rx="2.5"/><path d="M7.5 10.5v-4a4.5 4.5 0 0 1 9 0v4M12 15v2.5"/></svg><span data-en="Admin sign in">관리자 로그인</span></a></div></footer>
+<footer><div class="wrap"><b>ZENOV LIFE</b><a href="https://www.zenov.io/" data-en="Go to homepage">메인화면으로 가기</a><div class="footer-info"><button id="privacy" data-en="Privacy & data">개인정보 안내</button><button type="button" id="openPhilosophy" aria-haspopup="dialog" aria-controls="philosophy" data-en="Our Philosophy">우리의 철학</button></div><a class="staff-link" href="/control/"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="11" rx="2.5"/><path d="M7.5 10.5v-4a4.5 4.5 0 0 1 9 0v4M12 15v2.5"/></svg><span data-en="Admin sign in">관리자 로그인</span></a></div></footer>
 <dialog id="movie"><div class="movie-head"><strong id="movieTitle"></strong><button class="close" aria-label="닫기"><svg><use href="#cross"/></svg></button></div><video playsinline controls preload="none"></video><a class="inline" id="detail"><span data-en="Open chapter">챕터 자세히 보기</span><svg><use href="#arrow"/></svg></a></dialog>
 
 <dialog id="deletion"><div class="dialogHead"><h2 data-en="Delete account">회원 탈퇴</h2><button class="close" aria-label="닫기"><svg><use href="#cross"/></svg></button></div>
@@ -124,6 +124,23 @@
 <p role="alert"></p>
 <button class="primary" data-en="Save">저장하기</button>
 </form></dialog>
+<dialog id="philosophy" aria-labelledby="philosophyTitle">
+  <div class="dialogHead">
+    <h2 id="philosophyTitle"><img src="/logo.png" width="33" height="28" alt=""><span data-en="Our Philosophy">우리의 철학</span></h2>
+    <button type="button" class="close" aria-label="닫기"><svg aria-hidden="true"><use href="#cross"/></svg></button>
+  </div>
+  <div class="statement">
+    <p data-en="We do not live to become perfect.">인간은 완벽해지기 위해 살아가는 존재가 아니다.</p>
+    <p data-en="We live to discover who we are, to understand and accept ourselves, and to keep growing into new versions of ourselves.">인간은 자신을 발견하고, 이해하고, 받아들이며, 끊임없이 새로운 자신이 되어가는 존재다.</p>
+    <p data-en="We do not pressure anyone to live longer.">우리는 인간에게 더 오래 살아야 한다고 강요하지 않는다.</p>
+    <p data-en="We do not demand that anyone achieve more.">우리는 인간에게 더 많은 것을 성취해야 한다고 요구하지 않는다.</p>
+    <p data-en="We never measure one person’s worth against another’s.">우리는 인간의 가치를 다른 인간과 비교하지 않는다.</p>
+    <p data-en="We believe everyone can move through life at their own pace and in their own direction, guided by their own values and sense of purpose.">우리는 모든 인간이 자신만의 속도와 방향, 가치와 목적을 가지고 살아갈 수 있다고 믿는다.</p>
+    <p data-en="Science exists to help us understand human life. Technology exists to expand human freedom. Artificial intelligence should help us understand our own lives more deeply.">과학은 인간의 생명을 이해하기 위해 존재하고, 기술은 인간의 자유를 확장하기 위해 존재하며, 인공지능은 인간이 자신의 삶을 더욱 깊이 이해하도록 돕기 위해 존재해야 한다.</p>
+    <p data-en="We want to build a future where people rediscover who they are and where technology never takes their place.">우리는 인간을 대체하는 미래가 아니라, 인간이 자신을 다시 발견하는 미래를 만들고자 한다.</p>
+    <p><strong data-en="That is why ZENOV exists.">그것이 ZENOV의 존재 이유다.</strong></p>
+  </div>
+</dialog>
 <dialog id="info"><div class="dialogHead"><h2 data-en="Data & privacy">데이터 안내</h2><button class="close" aria-label="닫기"><svg><use href="#cross"/></svg></button></div>
 <p data-en="ZENOV LIFE stores your member ID, password verifier, nickname, preferences, activity and notes on the server for sign-in and progress tracking. Both consents are required for a member account. You can decline and still use the public preview.">ZENOV LIFE는 로그인과 실천 현황 제공을 위해 아이디와 비밀번호 검증값, 별명, 설정, 실천 기록과 메모를 서버에 저장합니다. 회원 기능에는 두 항목의 동의가 필요합니다. 동의하지 않아도 공개 영상과 음악을 이용할 수 있습니다.</p>
 <p data-en="The account management screen lists your ID, nickname, join date, status and recommended chapter. Your personal log is separate from research records.">계정 관리 화면에는 아이디, 별명, 가입일, 이용 상태와 추천 챕터가 표시됩니다. 개인 기록은 연구 자료와 분리됩니다.</p>
