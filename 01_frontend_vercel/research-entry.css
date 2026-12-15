@@ -71,3 +71,10 @@ body:has(#researchGate[open]){overflow:hidden}
  #researchGate .rgHead small{font-size:9px;letter-spacing:.1em;padding-left:9px}
  #researchGate img{width:34px;height:30px}
 }
+
+#rgBody .rgWhere,#rgBody .rgReceipt{background:#edf2eb;border-radius:10px;color:#245041;font-size:13px;font-weight:550;margin-top:12px;padding:10px 12px}
+#rgBody .rgWhere a{display:inline-block;text-decoration:underline;text-underline-offset:3px;font-weight:700}
+#rgBody .rgReceipt{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:18px 14px;margin-top:18px}
+#rgBody .rgReceipt b{font-size:20px;color:#103f35;letter-spacing:.02em}
+#rgBody .rgReceipt span:last-child{margin-left:auto}
+#rgBody .rgReview{display:block;text-align:center}

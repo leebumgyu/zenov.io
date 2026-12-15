@@ -77,7 +77,7 @@ const choices={
  roles:['책임교수','연구교수','연구원','개발자'],
  catalog:['개인운동기록 · PSR','심박 회복과 피로','신체 기능과 운동 효과','인지·수면·정서','운동 지속성과 AI','호텔 웰니스']
 };
-function access(signup=false,token='',meta=choices){
+function access(signup=false,token='',meta=choices,canReview=false){
  login();
  const title=box.querySelector('h2'),info=box.querySelector('#rgInfo'),form=box.querySelector('#login'),foot=box.querySelector('.rgBottom');
  title.textContent='리서치 랩';title.className='rgScreenReader';
@@ -92,7 +92,7 @@ function access(signup=false,token='',meta=choices){
  signIn.append(info,form,foot);
  function select(i,focus){
   if(working)return;
-  if(i&&!signUp.firstChild)application(signUp,token,meta);
+  if(i&&!signUp.firstChild)application(signUp,token,meta,canReview);
   tabs.forEach((tab,n)=>{
    tab.setAttribute('aria-selected',String(n===i));
    tab.tabIndex=n===i?0:-1;
@@ -114,8 +114,9 @@ function access(signup=false,token='',meta=choices){
  });
  select(signup?1:0,false);
 }
-function application(panel,token,meta){
+function application(panel,token,meta,canReview){
  panel.innerHTML='<p id="rgSignupInfo"></p>'+
+  (local?'<p class="rgWhere">맥 검토용 · 이 신청은 온라인 관리자에 표시되지 않습니다. <a href="https://www.zenov.io/#research-signup" target="_blank" rel="noopener noreferrer">온라인에서 신청하기 ↗</a></p>':'<p class="rgWhere">zenov.io 온라인 접수 · 제출 후 LAB 접수번호를 확인하세요.</p>')+
   '<form id="rgApply" method="dialog"><div class="rgPair">'+
   '<label>이름<input name="name" autocomplete="name" required maxlength="40"></label>'+
   '<label>소속 기관<input name="org" required autocomplete="organization" placeholder="없으면 개인" maxlength="80"></label></div>'+
@@ -129,6 +130,14 @@ function application(panel,token,meta){
   '</span></label>'+alertBox+'<button type="submit" class="rgGo">회원가입 신청</button></form>';
  panel.querySelector('#rgSignupInfo').textContent=(token?'초대받은 이름과 소속 기관을 그대로 입력하세요. ':'누구나 신청할 수 있습니다. ')+'대표가 승인하고 과제를 배정하면 로그인할 수 있습니다.';
  const f=panel.querySelector('form');
+ const submit=f.querySelector('[type=submit]');
+ f.addEventListener('invalid',ev=>{
+  const first=f.querySelector(':invalid');
+  if(first!==ev.target)return;
+  const names={name:'이름',org:'소속 기관',role:'희망 역할',wish:'희망 연구 분야',login:'아이디',password:'비밀번호',again:'비밀번호 확인',consent:'신청 정보 저장 동의'};
+  const field=names[first.name]||'필수 항목';
+  f.querySelector('.rgError').textContent='아직 접수되지 않았습니다. '+field+' 항목을 확인해 주세요.';
+ },true);
  f.elements.login.minLength=3;
  f.elements.login.pattern='[A-Za-z0-9._\\-]{3,40}';
  meta.roles.forEach(x=>f.elements.role.add(new Option(x,x)));f.elements.role.value='연구원';
@@ -138,11 +147,19 @@ function application(panel,token,meta){
   if(d.password!==d.again)throw Error('비밀번호가 일치하지 않습니다.');
   delete d.again;if(token)d.invitation=token;d.consent=d.consent==='on';
   try{
+   submit.textContent='접수 중…';
    const result=await post('apply',d);
-   render('가입 신청이 접수되었습니다','LAB-'+result.id+' · 대표 승인 대기 중입니다. 승인과 과제 배정이 끝나면 메인의 리서치 랩에서 로그인하세요.',
-    '<button class="rgGo" type="button">확인</button>');
-   box.querySelector('button').onclick=()=>dialog.close();
-  }catch(err){if(token&&err.status===403)fallback(err.message);else throw err}
+   if(!Number.isSafeInteger(result?.id)||result.id<2)throw Error('접수번호를 확인하지 못했습니다. 관리자에게 접수 여부를 확인해 주세요.');
+   render('가입 신청이 접수되었습니다',local?'이 Mac의 관리자에게만 접수되었습니다. 온라인에서 사용할 계정은 zenov.io에서 신청하세요.':'온라인 관리자에게 접수되었습니다. 대표 승인과 과제 배정이 끝나면 로그인할 수 있습니다.',
+    '<div class="rgReceipt" role="status"><span>'+(local?'맥 검토용':'zenov.io')+' 접수번호</span><b>LAB-'+result.id+'</b><span>승인 대기</span></div>'+
+    (canReview?'<a href="/control/?view=research-approvals" class="rgGo rgReview">연구진 승인 목록 열기 →</a>':'<button class="rgGo" type="button">확인</button>'));
+   const done=box.querySelector('button');
+   if(done)done.onclick=()=>dialog.close();
+  }catch(err){
+   if(token&&err.status===403)fallback(err.message);
+   else if(err.status===409)throw Error('이미 등록된 아이디로 새 신청은 접수되지 않았습니다. 기존 아이디로 로그인해 승인 상태를 확인하거나 다른 아이디를 입력하세요.');
+   else throw err;
+  }finally{submit.textContent='회원가입 신청'}
  });
 }
 async function enter(hash){
@@ -162,14 +179,23 @@ async function enter(hash){
   }
   const [member,control]=await Promise.all([request('/research/api/entry'),local?null:request('/control/api/entry').catch(()=>null)]);
   if(seq!==serial)return;
+  // A direct registration link expresses a different intent from entering the lab.
+  // CONTROL has a separate cookie and must not shadow an application.
+  if(hash==='#research-signup'){
+   if(member.signedIn){
+    render('연구진 계정으로 로그인 중입니다','다른 계정을 신청하려면 현재 연구실에서 로그아웃한 뒤 회원가입을 열거나 시크릿 창에서 이 링크를 여세요.',
+     '<a class="rgGo rgReview" href="/research/">연구실로 이동</a>');
+   }else access(true,'',choices,control?.labOwner===true);
+   return;
+  }
   if(member.signedIn||control?.labOwner){
    const to=member.signedIn?'/research/':ownerScreen;
    if(hash)location.replace(to);else location.assign(to);
-  }else access(hash==='#research-signup');
+  }else access();
  }catch(err){
   if(seq!==serial)return;
   if(invite)fallback(err.message);
-  else{access();box.querySelector('.rgError').textContent=err.message}
+  else{access(hash==='#research-signup');box.querySelector('[role=tabpanel]:not([hidden]) .rgError').textContent=err.message}
  }
 }
 dialog.addEventListener('cancel',e=>{if(working)e.preventDefault()});
