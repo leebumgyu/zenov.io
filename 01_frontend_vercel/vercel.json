@@ -23,14 +23,14 @@
       }
     },
     {
-      "src": "^/(life|control|customer)$",
+      "src": "^/(life|control|customer|research)$",
       "status": 308,
       "headers": {
         "Location": "/$1/"
       }
     },
     {
-      "src": "^/(member|life|control)(/.*)?$",
+      "src": "^/(member|life|control|research)(/.*)?$",
       "dest": "/api/zenov?zroute=$1$2",
       "headers": {
         "Cache-Control": "private, no-store"
