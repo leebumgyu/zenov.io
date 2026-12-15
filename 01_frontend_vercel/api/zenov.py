@@ -638,6 +638,19 @@ def app(e,start):
         n=int(e.get('CONTENT_LENGTH') or 0)
         if not 0<=n<=(4250000 if (staff and path in ('/api/upload-media','/api/research/change')) or path=='/research/api/change' else 16384 if lab else 2000000 if path=='/member/records' else 450000 if staff else 4096):return fail(413,'Request too large')
         body=e['wsgi.input'].read(n) if write else b''
+        # Only a missing session can be decided without the database. Keep
+        # both cookie paths independent and never cache a session response.
+        if not write:
+            cookies=e.get('HTTP_COOKIE','')
+            if (staff and path=='/api/entry' and 'zenov_session=' not in cookies) or (
+                not staff and path=='/research/api/entry' and '__Secure-zenov_research=' not in cookies
+            ):
+                h=Bridge(path,e,body)
+                h.send_response(200)
+                h.send_header('Content-Type','application/json; charset=utf-8')
+                h.send_header('X-Content-Type-Options','nosniff')
+                h.wfile.write(b'{"signedIn":false}')
+                return h.result(start)
         with connect() as db:
             db.execute('SET LOCAL search_path=zenov_life,pg_catalog')
             db.execute("SET LOCAL lock_timeout='6s'")

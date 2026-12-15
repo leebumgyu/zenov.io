@@ -30,6 +30,14 @@
       }
     },
     {
+      "src": "^/research/logo\\.png$",
+      "dest": "/research-symbol-f926ed3c.png",
+      "headers": {
+        "Cache-Control": "public, max-age=86400",
+        "Content-Type": "image/png"
+      }
+    },
+    {
       "src": "^/(member|life|control|research)(/.*)?$",
       "dest": "/api/zenov?zroute=$1$2",
       "headers": {

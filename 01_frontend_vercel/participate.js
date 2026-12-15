@@ -2,23 +2,28 @@
 const root=document.documentElement;
 const legacy=new URLSearchParams(location.search).get('enter')==='life';
 const memberLink=legacy||['#me','#signup','#programs'].includes(location.hash);
+// Share only an in-flight check. Later visits must see login and logout changes.
+let checkingStaff;
+function checkStaffEntry(){
+ if(!checkingStaff){
+  checkingStaff=fetch('/control/api/entry',{cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout(20000)})
+   .then(r=>r.ok?r.json():null).catch(()=>null).finally(()=>{checkingStaff=null});
+ }
+ return checkingStaff;
+}
 if(memberLink){
  root.classList.add('loading');
  location.replace('/customer/'+(legacy?'?enter=life':'')+location.hash);
 } else if(!location.hash.startsWith('#research-')) {
- root.classList.add('loading');
- const show=()=>root.classList.remove('loading');
- const timeout=setTimeout(show,1100);
+ // The public homepage is usable while the signed-in staff shortcut resolves.
  let active=true;
- const interact=()=>{active=false;show()};
- document.addEventListener('pointerdown',interact,{once:true});
- document.addEventListener('keydown',interact,{once:true});
- fetch('/control/api/entry',{cache:'no-store',credentials:'same-origin'})
- .then(r=>r.ok?r.json():null)
- .then(result=>{
-  if(result?.signedIn&&active)location.replace('/control/');
-  else show();
- }).catch(show).finally(()=>clearTimeout(timeout));
+ const interact=()=>{active=false};
+ for(const event of ['pointerdown','keydown','click','hashchange','pagehide']){
+  window.addEventListener(event,interact,{once:true,capture:true});
+ }
+ checkStaffEntry().then(result=>{
+  if(result?.signedIn&&active&&!document.querySelector('dialog[open]'))location.replace('/control/');
+ });
  window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()});
 }
 const edition="7902ac666f08ddbe";

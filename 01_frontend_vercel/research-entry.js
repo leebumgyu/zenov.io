@@ -61,7 +61,11 @@ function login(ownerView=''){
  };
  async function submit(d){
   d.login=d.login.trim();
-  const result=await post('login',d);
+  const button=form.querySelector('[type=submit]');
+  button.textContent='로그인 중…';
+  let result;
+  try{result=await post('login',d)}
+  finally{button.textContent='로그인'}
   pass.value='';
   location.assign(owner&&result.owner?'/control/'+(ownerView==='owner'?'':'?view=research-'+ownerView):'/research/');
  }
@@ -77,7 +81,7 @@ const choices={
  roles:['책임교수','연구교수','연구원','개발자'],
  catalog:['개인운동기록 · PSR','심박 회복과 피로','신체 기능과 운동 효과','인지·수면·정서','운동 지속성과 AI','호텔 웰니스']
 };
-function access(signup=false,token='',meta=choices,canReview=false){
+function access(signup=false,token='',meta=choices,reviewCheck=null){
  login();
  const title=box.querySelector('h2'),info=box.querySelector('#rgInfo'),form=box.querySelector('#login'),foot=box.querySelector('.rgBottom');
  title.textContent='리서치 랩';title.className='rgScreenReader';
@@ -92,7 +96,7 @@ function access(signup=false,token='',meta=choices,canReview=false){
  signIn.append(info,form,foot);
  function select(i,focus){
   if(working)return;
-  if(i&&!signUp.firstChild)application(signUp,token,meta,canReview);
+  if(i&&!signUp.firstChild)application(signUp,token,meta,reviewCheck);
   tabs.forEach((tab,n)=>{
    tab.setAttribute('aria-selected',String(n===i));
    tab.tabIndex=n===i?0:-1;
@@ -114,7 +118,7 @@ function access(signup=false,token='',meta=choices,canReview=false){
  });
  select(signup?1:0,false);
 }
-function application(panel,token,meta,canReview){
+function application(panel,token,meta,reviewCheck){
  panel.innerHTML='<p id="rgSignupInfo"></p>'+
   (local?'<p class="rgWhere">맥 검토용 · 이 신청은 온라인 관리자에 표시되지 않습니다. <a href="https://www.zenov.io/#research-signup" target="_blank" rel="noopener noreferrer">온라인에서 신청하기 ↗</a></p>':'<p class="rgWhere">zenov.io 온라인 접수 · 제출 후 LAB 접수번호를 확인하세요.</p>')+
   '<form id="rgApply" method="dialog"><div class="rgPair">'+
@@ -152,9 +156,14 @@ function application(panel,token,meta,canReview){
    if(!Number.isSafeInteger(result?.id)||result.id<2)throw Error('접수번호를 확인하지 못했습니다. 관리자에게 접수 여부를 확인해 주세요.');
    render('가입 신청이 접수되었습니다',local?'이 Mac의 관리자에게만 접수되었습니다. 온라인에서 사용할 계정은 zenov.io에서 신청하세요.':'온라인 관리자에게 접수되었습니다. 대표 승인과 과제 배정이 끝나면 로그인할 수 있습니다.',
     '<div class="rgReceipt" role="status"><span>'+(local?'맥 검토용':'zenov.io')+' 접수번호</span><b>LAB-'+result.id+'</b><span>승인 대기</span></div>'+
-    (canReview?'<a href="/control/?view=research-approvals" class="rgGo rgReview">연구진 승인 목록 열기 →</a>':'<button class="rgGo" type="button">확인</button>'));
+    '<button class="rgGo" type="button">확인</button>');
    const done=box.querySelector('button');
-   if(done)done.onclick=()=>dialog.close();
+   done.onclick=()=>dialog.close();
+   // A slow CONTROL check must never delay the application receipt.
+   reviewCheck?.then(control=>{
+    if(control?.labOwner&&done.isConnected)
+     done.outerHTML='<a href="/control/?view=research-approvals" class="rgGo rgReview">연구진 승인 목록 열기 →</a>';
+   });
   }catch(err){
    if(token&&err.status===403)fallback(err.message);
    else if(err.status===409)throw Error('이미 등록된 아이디로 새 신청은 접수되지 않았습니다. 기존 아이디로 로그인해 승인 상태를 확인하거나 다른 아이디를 입력하세요.');
@@ -169,37 +178,57 @@ async function enter(hash){
  const owner=local&&/^#research-(owner|approvals|invites)$/.test(hash)?hash.slice(10):'';
  if(hash)history.replaceState(history.state,'',location.pathname+location.search);
  if(owner){login(owner);return}
- render(invite?'초대 링크 확인':'리서치 랩',invite?'초대 정보를 확인하고 있습니다.':'로그인 상태를 확인하고 있습니다.');
- try{
-  if(invite){
+ if(invite){
+  render('초대 링크 확인','초대 정보를 확인하고 있습니다.');
+  try{
    const token=hash.slice('#research-invite='.length);
    if(!/^[A-Za-z0-9_-]{43}$/.test(token))throw Error('초대 링크를 다시 확인하세요.');
    const meta=await post('invitation',{invitation:token});
-   if(seq===serial)access(true,token,meta);return;
-  }
-  const [member,control]=await Promise.all([request('/research/api/entry'),local?null:request('/control/api/entry').catch(()=>null)]);
-  if(seq!==serial)return;
-  // A direct registration link expresses a different intent from entering the lab.
-  // CONTROL has a separate cookie and must not shadow an application.
-  if(hash==='#research-signup'){
-   if(member.signedIn){
-    render('연구진 계정으로 로그인 중입니다','다른 계정을 신청하려면 현재 연구실에서 로그아웃한 뒤 회원가입을 열거나 시크릿 창에서 이 링크를 여세요.',
-     '<a class="rgGo rgReview" href="/research/">연구실로 이동</a>');
-   }else access(true,'',choices,control?.labOwner===true);
-   return;
-  }
-  if(member.signedIn||control?.labOwner){
-   const to=member.signedIn?'/research/':ownerScreen;
-   if(hash)location.replace(to);else location.assign(to);
-  }else access();
- }catch(err){
-  if(seq!==serial)return;
-  if(invite)fallback(err.message);
-  else{access(hash==='#research-signup');box.querySelector('[role=tabpanel]:not([hidden]) .rgError').textContent=err.message}
+   if(seq===serial&&dialog.open)access(true,token,meta);
+  }catch(err){if(seq===serial&&dialog.open)fallback(err.message)}
+  return;
  }
+ const signup=hash==='#research-signup';
+ const staff=local?null:typeof checkStaffEntry==='function'?checkStaffEntry():request('/control/api/entry').catch(()=>null);
+ let shown=false,interacted=false;
+ function showForm(){
+  if(shown||seq!==serial)return;
+  shown=true;
+  access(signup,'',choices,signup?staff:null);
+  const touch=()=>{interacted=true};
+  // Bind to this opening only. Do not replace a form once someone is using it.
+  for(const node of box.querySelectorAll('[role=tablist],[role=tabpanel]')){
+   for(const type of ['input','keydown','pointerdown','click','submit'])
+    node.addEventListener(type,touch,{capture:true,once:true});
+  }
+ }
+ // Give fast redirects a single short head start. The public forms themselves
+ // never depend on a network response. Access to the lab is checked server-side.
+ if(signup||dialog.open)showForm();
+ const timer=setTimeout(showForm,85);
+ try{
+  const member=await request('/research/api/entry').catch(()=>null);
+  let to=member?.signedIn?'/research/':'';
+  if(!to&&!signup&&(await staff)?.labOwner)to=ownerScreen;
+  if(seq!==serial||working||(shown&&!dialog.open))return;
+  if(!to){showForm();return}
+  if(interacted){
+   const note=document.createElement('p'),link=document.createElement('a');
+   note.className='rgWhere';note.setAttribute('role','status');
+   link.href=to;link.textContent='연구실로 이동 →';
+   note.append('이미 로그인되어 있습니다. ',link);
+   box.querySelector('[role=tablist]')?.after(note);
+  }else if(signup){
+   render('연구진 계정으로 로그인 중입니다','다른 계정을 신청하려면 현재 연구실에서 로그아웃한 뒤 회원가입을 열거나 시크릿 창에서 이 링크를 여세요.',
+    '<a class="rgGo rgReview" href="/research/">연구실로 이동</a>');
+  }else if(hash)location.replace(to);
+  else location.assign(to);
+ }finally{clearTimeout(timer)}
 }
 dialog.addEventListener('cancel',e=>{if(working)e.preventDefault()});
-dialog.addEventListener('close',()=>{serial++;box.replaceChildren()});
+// close can be queued behind the next opening. Never clear a newer dialog.
+// Each enter() invalidates older checks and each callback tests dialog.open.
+dialog.addEventListener('close',()=>{if(!dialog.open)box.replaceChildren()});
 close.onclick=()=>dialog.close();
 document.querySelectorAll('a.goResearch').forEach(a=>{
  a.setAttribute('aria-haspopup','dialog');
