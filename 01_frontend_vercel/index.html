@@ -175,14 +175,41 @@ html.loading main{visibility:hidden}
 @media(max-width:490px){#submitBox{padding:17px}#submitBox h2{font-size:22px;margin-bottom:12px}#join .pair{grid-template-columns:1fr;gap:0}#join label{margin-top:9px}#join .consent{font-size:12px}}
 @media(max-width:375px){.stage button{padding-inline:8px}.textTools button{font-size:12px}}
 @media print{.textTools,.previewFlag{display:none!important}}
+
+.bar :is(#reset,.stage button,.actions a){white-space:nowrap}
+.actions .goResearch{gap:0;white-space:nowrap}
+.goResearch .divider{white-space:pre}
+@media(max-width:1040px){
+ .stage button span{display:none}
+ .actions{gap:16px}
+}
+@media(min-width:801px) and (max-width:930px){
+ .bar{gap:8px}.bar #reset,.actions,.stage button{font-size:13px}
+ .stage{gap:2px}.stage button{padding-inline:8px}.actions{gap:12px}.actions .goControl{padding-inline:11px}
+}
+@media(max-width:540px){
+ .bar #reset{min-height:40px;min-width:32px}
+ .bar #reset span{display:none}
+ .bar #reset svg{display:block;width:19px}
+ .bar .actions{flex:1;justify-content:space-between;gap:8px;font-size:13px}
+ .actions .goResearch{flex-direction:column;justify-content:center;line-height:1.25;gap:2px}
+ .goResearch .divider{display:none}
+ .goResearch [lang=en]{font-size:11px;color:#476254}
+}
+@media(max-width:370px){
+ .bar .actions{gap:5px;font-size:12px}
+ .bar #reset{min-width:26px}
+ .bar .actions .goControl{padding-inline:10px}
+ .bar .goControl svg{display:none}
+}
 </style>
 </head>
 <body>
 <div class="shell">
 <header class="lab"><div class="wrap bar">
-<button type="button" id="reset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v6h6M3 11a9 9 0 1 1 2 7"/></svg>처음부터</button>
+<button type="button" id="reset" aria-label="처음부터" title="처음부터"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v6h6M3 11a9 9 0 1 1 2 7"/></svg><span>처음부터</span></button>
 <nav class="stage" aria-label="참여 단계" id="stage"></nav>
-<nav class="actions" aria-label="회원 서비스"><a href="/customer/">고객용 LIFE</a><a class="goControl" href="/control/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h16v10H4zM7 11V7a5 5 0 0 1 10 0v4M12 15v2"/></svg>직원 로그인</a></nav>
+<nav class="actions" aria-label="회원 서비스"><a href="/customer/">고객용 LIFE</a><a class="goResearch" href="/research/"><span>리서치 랩<span class="divider"> · </span></span><span lang="en">Research Lab</span></a><a class="goControl" href="/control/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h16v10H4zM7 11V7a5 5 0 0 1 10 0v4M12 15v2"/></svg>직원 로그인</a></nav>
 </div></header>
 <main><div class="layout">
 <div class="left">
