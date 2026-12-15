@@ -1,0 +1,142 @@
+/* Keep the CONTROL and research identities separate. */
+(()=>{
+'use strict';
+const local=false, ownerScreen='/control/api/research/desk';
+const dialog=document.getElementById('researchGate'), box=dialog.querySelector('#rgBody');
+const close=dialog.querySelector('.rgHead button');
+let serial=0,working=false;
+function busy(value){
+ working=close.disabled=value;
+ box.querySelectorAll('button').forEach(b=>b.disabled=value);
+}
+function render(title,description,content='',invite=false){
+ dialog.toggleAttribute('data-invite',invite);
+ box.innerHTML='<h2 id="rgTitle" tabindex="-1"></h2><p id="rgInfo"></p>'+content;
+ box.querySelector('h2').textContent=title;
+ box.querySelector('p').textContent=description;
+ if(!dialog.open)dialog.showModal();
+ dialog.scrollTop=0;
+ const first=box.querySelector('input:not([type=hidden])');
+ (first&&matchMedia('(pointer:fine)').matches?first:box.querySelector('h2')).focus({preventScroll:true});
+}
+async function request(route,data){
+ const opts={cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout(20000)};
+ if(data)Object.assign(opts,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+ let result,response;
+ try{response=await fetch(route,opts);result=await response.json()}
+ catch{throw Error('연결을 확인한 뒤 다시 시도하세요.')}
+ if(!response.ok)throw Object.assign(Error(result.error||'요청을 처리할 수 없습니다.'),{status:response.status});
+ return result;
+}
+const post=(method,data)=>request('/research/api/'+method,data);
+const idField='<label>아이디<input name="login" required maxlength="40" autocomplete="username" autocapitalize="none" spellcheck="false"></label>';
+const alertBox='<div role="alert" class="rgError"></div>';
+function submission(form,run){
+ const error=form.querySelector('.rgError');
+ form.onsubmit=async event=>{
+  event.preventDefault();if(working)return;
+  error.textContent='';busy(true);
+  try{await run(Object.fromEntries(new FormData(form)))}
+  catch(err){
+   error.textContent=err.message;error.scrollIntoView({block:'nearest'});
+   if(form.id==='login'){form.elements.password.value='';form.elements.password.focus({preventScroll:true})}
+  }finally{busy(false)}
+ };
+}
+function login(ownerView=''){
+ const owner=!!ownerView;
+ render(owner?'대표 로그인':'연구진 로그인',owner?'이 Mac의 CONTROL 대표 계정으로 로그인하세요.':
+   (local?'맥 검토용 연구진 계정으로 로그인하세요.':'승인받은 연구진 아이디와 비밀번호를 입력하세요.'),
+  '<form id="login" method="dialog">'+idField+
+  '<label for="rgSecret">비밀번호</label><div class="rgPassword"><input id="rgSecret" type="password" name="password" maxlength="128" autocomplete="current-password" required><button type="button" aria-label="비밀번호 보기" aria-pressed="false">보기</button></div>'+
+  alertBox+'<button type="submit" class="rgGo">로그인</button></form>'+
+  '<div class="rgBottom"><span>'+(local?'이 Mac 전용':'교수·연구원 전용')+'</span>'+
+  (owner?'<a href="/#research-login">연구진 로그인 →</a>':'<a href="/control/">대표 로그인 →</a>')+'</div>');
+ const form=box.querySelector('form'),pass=form.elements.password,toggle=form.querySelector('.rgPassword button');
+ toggle.onclick=()=>{
+  const reveal=pass.type==='password';
+  pass.type=reveal?'text':'password';toggle.textContent=reveal?'숨기기':'보기';
+  toggle.setAttribute('aria-pressed',String(reveal));toggle.setAttribute('aria-label','비밀번호 '+toggle.textContent);
+ };
+ async function submit(d){
+  d.login=d.login.trim();
+  const result=await post('login',d);
+  pass.value='';
+  location.assign(owner&&result.owner?'/control/'+(ownerView==='owner'?'':'?view=research-'+ownerView):'/research/');
+ }
+ submission(form,submit);
+
+}
+function fallback(reason){
+ render('초대 링크 확인',reason,'<button type="button" class="rgGo">연구진 로그인</button>');
+ box.querySelector('button').onclick=()=>login();
+}
+function application(token,meta){
+ render('연구진 가입 신청','초대받은 이름과 소속 기관을 그대로 입력하세요. 대표가 승인하고 과제를 배정하면 로그인할 수 있습니다.',
+  '<form id="rgApply" method="dialog"><div class="rgPair">'+
+  '<label>이름<input name="name" autocomplete="name" required maxlength="40"></label>'+
+  '<label>소속 기관<input name="org" required autocomplete="organization" maxlength="80"></label></div>'+
+  '<label>희망 과제<select name="wish" required></select></label><label>희망 역할<select name="role" required></select></label>'+
+  idField.replace('아이디','아이디 · 영문, 숫자, 점, 밑줄, 하이픈 3~40자')+
+  '<div class="rgPair"><label>비밀번호 · 12자 이상<input type="password" name="password" autocomplete="new-password" minlength="12" maxlength="128" required></label>'+
+  '<label>비밀번호 확인<input type="password" name="again" autocomplete="new-password" maxlength="128" required></label></div>'+
+  '<label>참여 목적 및 희망 업무 (선택)<textarea name="message" maxlength="400" rows="2" placeholder="개인정보와 연구 대상자 정보는 제외해 주세요."></textarea></label>'+
+  '<label class="rgConsent"><input name="consent" type="checkbox" required><span>'+
+  (local?'이 Mac에만 검토 계정과 신청 정보를 저장하는 데 동의합니다. 실제 개인정보를 입력하지 마세요.':'가입 심사와 과제 관리를 위해 ZENOV가 이름, 소속, 계정과 신청 정보를 저장하는 데 동의합니다. 승인 후 이름과 소속은 같은 과제의 연구진에게 표시됩니다.')+
+  '</span></label>'+alertBox+'<button type="submit" class="rgGo">신청서 제출</button></form>',true);
+ const f=box.querySelector('form');
+ meta.roles.forEach(x=>f.elements.role.add(new Option(x,x)));f.elements.role.value='연구원';
+ meta.catalog.forEach((s,i)=>f.elements.wish.add(new Option('R0'+(i+1)+' · '+s,'R0'+(i+1))));
+ submission(f,async d=>{
+  if(d.password!==d.again)throw Error('비밀번호가 일치하지 않습니다.');
+  delete d.again;d.invitation=token;d.consent=d.consent==='on';
+  try{
+   const result=await post('apply',d);
+   render('가입 신청이 접수되었습니다','LAB-'+result.id+' · 대표 승인과 과제 배정을 기다려 주세요. 승인 후 메인의 리서치 랩에서 로그인할 수 있습니다.',
+    '<button class="rgGo" type="button">확인</button>');
+   box.querySelector('button').onclick=()=>dialog.close();
+  }catch(err){if(err.status===403)fallback(err.message);else throw err}
+ });
+}
+async function enter(hash){
+ if(working)return;
+ const seq=++serial;
+ const invite=hash.startsWith('#research-invite=');
+ const owner=local&&/^#research-(owner|approvals|invites)$/.test(hash)?hash.slice(10):'';
+ if(hash)history.replaceState(history.state,'',location.pathname+location.search);
+ if(owner){login(owner);return}
+ render(invite?'초대 링크 확인':'리서치 랩',invite?'초대 정보를 확인하고 있습니다.':'로그인 상태를 확인하고 있습니다.');
+ try{
+  if(invite){
+   const token=hash.slice('#research-invite='.length);
+   if(!/^[A-Za-z0-9_-]{43}$/.test(token))throw Error('초대 링크를 다시 확인하세요.');
+   const meta=await post('invitation',{invitation:token});
+   if(seq===serial)application(token,meta);return;
+  }
+  const [member,control]=await Promise.all([request('/research/api/entry'),local?null:request('/control/api/entry').catch(()=>null)]);
+  if(seq!==serial)return;
+  if(member.signedIn||control?.labOwner){
+   const to=member.signedIn?'/research/':ownerScreen;
+   if(hash)location.replace(to);else location.assign(to);
+  }else login();
+ }catch(err){
+  if(seq!==serial)return;
+  if(invite)fallback(err.message);
+  else{login();box.querySelector('.rgError').textContent=err.message}
+ }
+}
+dialog.addEventListener('cancel',e=>{if(working)e.preventDefault()});
+dialog.addEventListener('close',()=>{serial++;box.replaceChildren()});
+close.onclick=()=>dialog.close();
+document.querySelectorAll('a.goResearch').forEach(a=>{
+ a.setAttribute('aria-haspopup','dialog');
+ a.addEventListener('click',e=>{
+  if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+  e.preventDefault();enter('');
+ });
+});
+function route(){if(location.hash.startsWith('#research-'))enter(location.hash)}
+window.addEventListener('hashchange',route);
+window.addEventListener('pagehide',()=>{serial++;box.replaceChildren();if(dialog.open)dialog.close()});
+route();
+})();

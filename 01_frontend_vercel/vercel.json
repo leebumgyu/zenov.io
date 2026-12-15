@@ -75,14 +75,14 @@
       "dest": "/partner/index.html"
     },
     {
-      "src": "^/(?:home\\.(?:js|css)|(?:chapters|participate)\\.js|app\\.(?:css|js)|(?:dawn|logo|icon|practices)\\.png|locales/[a-zA-Z-]+\\.json|partner/index\\.html|api/partner-lead-email)$",
+      "src": "^/(?:(?:home|research-entry)\\.(?:js|css)|(?:chapters|participate)\\.js|app\\.(?:css|js)|(?:dawn|logo|icon|practices)\\.png|locales/[a-zA-Z-]+\\.json|partner/index\\.html|api/partner-lead-email)$",
       "headers": {
         "Cache-Control": "no-cache"
       },
       "continue": true
     },
     {
-      "src": "^/(?!home\\.(?:js|css)$|(?:chapters|participate)\\.js$|app\\.(?:css|js)$|(?:dawn|logo|icon|practices)\\.png$|locales/[a-zA-Z-]+\\.json$|partner/index\\.html$|api/(?:partner-lead-email|zenov)$).*$",
+      "src": "^/(?!(?:home|research-entry)\\.(?:js|css)$|(?:chapters|participate)\\.js$|app\\.(?:css|js)$|(?:dawn|logo|icon|practices)\\.png$|locales/[a-zA-Z-]+\\.json$|partner/index\\.html$|api/(?:partner-lead-email|zenov)$).*$",
       "status": 404
     }
   ]

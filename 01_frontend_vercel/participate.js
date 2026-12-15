@@ -5,7 +5,7 @@ const memberLink=legacy||['#me','#signup','#programs'].includes(location.hash);
 if(memberLink){
  root.classList.add('loading');
  location.replace('/customer/'+(legacy?'?enter=life':'')+location.hash);
-} else {
+} else if(!location.hash.startsWith('#research-')) {
  root.classList.add('loading');
  const show=()=>root.classList.remove('loading');
  const timeout=setTimeout(show,1100);
