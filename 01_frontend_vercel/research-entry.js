@@ -10,6 +10,7 @@ function busy(value){
  box.querySelectorAll('button').forEach(b=>b.disabled=value);
 }
 function render(title,description,content='',invite=false){
+ dialog.setAttribute('aria-describedby','rgInfo');
  dialog.toggleAttribute('data-invite',invite);
  box.innerHTML='<h2 id="rgTitle" tabindex="-1"></h2><p id="rgInfo"></p>'+content;
  box.querySelector('h2').textContent=title;
@@ -68,34 +69,80 @@ function login(ownerView=''){
 
 }
 function fallback(reason){
- render('초대 링크 확인',reason,'<button type="button" class="rgGo">연구진 로그인</button>');
- box.querySelector('button').onclick=()=>login();
+ render('초대 링크 확인',reason+' 초대 없이 회원가입 탭에서도 신청할 수 있습니다.','<button type="button" class="rgGo">로그인 및 회원가입</button>');
+ box.querySelector('button').onclick=()=>access();
 }
-function application(token,meta){
- render('연구진 가입 신청','초대받은 이름과 소속 기관을 그대로 입력하세요. 대표가 승인하고 과제를 배정하면 로그인할 수 있습니다.',
+// Public choices describe broad interests only. Live projects are protected by the lab session.
+const choices={
+ roles:['책임교수','연구교수','연구원','개발자'],
+ catalog:['개인운동기록 · PSR','심박 회복과 피로','신체 기능과 운동 효과','인지·수면·정서','운동 지속성과 AI','호텔 웰니스']
+};
+function access(signup=false,token='',meta=choices){
+ login();
+ const title=box.querySelector('h2'),info=box.querySelector('#rgInfo'),form=box.querySelector('#login'),foot=box.querySelector('.rgBottom');
+ title.textContent='리서치 랩';title.className='rgScreenReader';
+ title.insertAdjacentHTML('afterend',
+  '<div role="tablist" aria-label="연구진 계정" class="rgTabs">'+
+  '<button type="button" role="tab" id="rgSignIn" aria-controls="rgSignInPanel">연구진 로그인</button>'+
+  '<button type="button" role="tab" id="rgSignUp" aria-controls="rgSignUpPanel">회원가입</button></div>'+
+  '<div id="rgSignInPanel" role="tabpanel" aria-labelledby="rgSignIn"></div>'+
+  '<div id="rgSignUpPanel" role="tabpanel" aria-labelledby="rgSignUp" hidden></div>');
+ const [signIn,signUp]=box.querySelectorAll('[role=tabpanel]');
+ const tabs=[...box.querySelectorAll('[role=tab]')];
+ signIn.append(info,form,foot);
+ function select(i,focus){
+  if(working)return;
+  if(i&&!signUp.firstChild)application(signUp,token,meta);
+  tabs.forEach((tab,n)=>{
+   tab.setAttribute('aria-selected',String(n===i));
+   tab.tabIndex=n===i?0:-1;
+  });
+  signIn.hidden=!!i;signUp.hidden=!i;
+  dialog.setAttribute('aria-describedby',i?'rgSignupInfo':'rgInfo');
+  dialog.toggleAttribute('data-invite',!!i);
+  dialog.scrollTop=0;
+  if(focus)tabs[i].focus({preventScroll:true});
+  else if(matchMedia('(pointer:fine)').matches)(i?signUp:signIn).querySelector('input').focus({preventScroll:true});
+  else tabs[i].focus({preventScroll:true});
+ }
+ tabs.forEach((tab,i)=>{
+  tab.onclick=()=>select(i,true);
+  tab.onkeydown=ev=>{
+   const next={ArrowLeft:1-i,ArrowRight:1-i,Home:0,End:1}[ev.key];
+   if(typeof next==='number'){ev.preventDefault();select(next,true)}
+  };
+ });
+ select(signup?1:0,false);
+}
+function application(panel,token,meta){
+ panel.innerHTML='<p id="rgSignupInfo"></p>'+
   '<form id="rgApply" method="dialog"><div class="rgPair">'+
   '<label>이름<input name="name" autocomplete="name" required maxlength="40"></label>'+
-  '<label>소속 기관<input name="org" required autocomplete="organization" maxlength="80"></label></div>'+
-  '<label>희망 과제<select name="wish" required></select></label><label>희망 역할<select name="role" required></select></label>'+
+  '<label>소속 기관<input name="org" required autocomplete="organization" placeholder="없으면 개인" maxlength="80"></label></div>'+
+  '<div class="rgPair"><label>희망 연구 분야<select name="wish" required></select></label><label>희망 역할<select name="role" required></select></label></div>'+
   idField.replace('아이디','아이디 · 영문, 숫자, 점, 밑줄, 하이픈 3~40자')+
   '<div class="rgPair"><label>비밀번호 · 12자 이상<input type="password" name="password" autocomplete="new-password" minlength="12" maxlength="128" required></label>'+
-  '<label>비밀번호 확인<input type="password" name="again" autocomplete="new-password" maxlength="128" required></label></div>'+
+  '<label>비밀번호 확인<input type="password" name="again" autocomplete="new-password" minlength="12" maxlength="128" required></label></div>'+
   '<label>참여 목적 및 희망 업무 (선택)<textarea name="message" maxlength="400" rows="2" placeholder="개인정보와 연구 대상자 정보는 제외해 주세요."></textarea></label>'+
   '<label class="rgConsent"><input name="consent" type="checkbox" required><span>'+
   (local?'이 Mac에만 검토 계정과 신청 정보를 저장하는 데 동의합니다. 실제 개인정보를 입력하지 마세요.':'가입 심사와 과제 관리를 위해 ZENOV가 이름, 소속, 계정과 신청 정보를 저장하는 데 동의합니다. 승인 후 이름과 소속은 같은 과제의 연구진에게 표시됩니다.')+
-  '</span></label>'+alertBox+'<button type="submit" class="rgGo">신청서 제출</button></form>',true);
- const f=box.querySelector('form');
+  '</span></label>'+alertBox+'<button type="submit" class="rgGo">회원가입 신청</button></form>';
+ panel.querySelector('#rgSignupInfo').textContent=(token?'초대받은 이름과 소속 기관을 그대로 입력하세요. ':'누구나 신청할 수 있습니다. ')+'대표가 승인하고 과제를 배정하면 로그인할 수 있습니다.';
+ const f=panel.querySelector('form');
+ f.elements.login.minLength=3;
+ f.elements.login.pattern='[A-Za-z0-9._\\-]{3,40}';
  meta.roles.forEach(x=>f.elements.role.add(new Option(x,x)));f.elements.role.value='연구원';
- meta.catalog.forEach((s,i)=>f.elements.wish.add(new Option('R0'+(i+1)+' · '+s,'R0'+(i+1))));
+ f.elements.wish.add(new Option('분야 선택',''));
+ meta.catalog.forEach((s,i)=>f.elements.wish.add(new Option(s,'R0'+(i+1))));
  submission(f,async d=>{
   if(d.password!==d.again)throw Error('비밀번호가 일치하지 않습니다.');
-  delete d.again;d.invitation=token;d.consent=d.consent==='on';
+  delete d.again;if(token)d.invitation=token;d.consent=d.consent==='on';
   try{
    const result=await post('apply',d);
-   render('가입 신청이 접수되었습니다','LAB-'+result.id+' · 대표 승인과 과제 배정을 기다려 주세요. 승인 후 메인의 리서치 랩에서 로그인할 수 있습니다.',
+   render('가입 신청이 접수되었습니다','LAB-'+result.id+' · 대표 승인 대기 중입니다. 승인과 과제 배정이 끝나면 메인의 리서치 랩에서 로그인하세요.',
     '<button class="rgGo" type="button">확인</button>');
    box.querySelector('button').onclick=()=>dialog.close();
-  }catch(err){if(err.status===403)fallback(err.message);else throw err}
+  }catch(err){if(token&&err.status===403)fallback(err.message);else throw err}
  });
 }
 async function enter(hash){
@@ -111,18 +158,18 @@ async function enter(hash){
    const token=hash.slice('#research-invite='.length);
    if(!/^[A-Za-z0-9_-]{43}$/.test(token))throw Error('초대 링크를 다시 확인하세요.');
    const meta=await post('invitation',{invitation:token});
-   if(seq===serial)application(token,meta);return;
+   if(seq===serial)access(true,token,meta);return;
   }
   const [member,control]=await Promise.all([request('/research/api/entry'),local?null:request('/control/api/entry').catch(()=>null)]);
   if(seq!==serial)return;
   if(member.signedIn||control?.labOwner){
    const to=member.signedIn?'/research/':ownerScreen;
    if(hash)location.replace(to);else location.assign(to);
-  }else login();
+  }else access(hash==='#research-signup');
  }catch(err){
   if(seq!==serial)return;
   if(invite)fallback(err.message);
-  else{login();box.querySelector('.rgError').textContent=err.message}
+  else{access();box.querySelector('.rgError').textContent=err.message}
  }
 }
 dialog.addEventListener('cancel',e=>{if(working)e.preventDefault()});
