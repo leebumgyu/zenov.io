@@ -322,7 +322,7 @@ document.addEventListener('click',e=>{
  const d=btn.dataset;
  if(btn.id==='reset'){role=0;pick=0;step=0;done.clear();draw();return}
  if(btn.id==='apply'){showForm();return}
- if(btn.id==='printBrief'){window.print();return}
+ if(btn.id==='printBrief'){briefJournal.print();return}
  if(d.step!=null){step=Number(d.step);draw();return}
  if(d.task!=null){const i=Number(d.task);if(done.has(i))done.delete(i);else done.add(i);draw(false);document.querySelector('[data-task="'+i+'"]').focus({preventScroll:true});return}
  if(d.role!=null||d.pick!=null){
@@ -333,3 +333,120 @@ document.addEventListener('click',e=>{
  }
 });
 draw(false);
+
+"use strict";
+// A request is a server receipt. Only the requester can attest to the result.
+function outputJournal({active,snapshot,send,read,identity,clear=()=>{}}){
+ let current=null;
+ const ui=document.createElement('dialog');
+ ui.className='zJournal';ui.setAttribute('aria-label','출력 이력 및 결과');ui.setAttribute('data-no-translate','');
+ document.body.append(ui);
+ const add=(el,tag,s)=>{const item=document.createElement(tag);item.textContent=s;el.append(item);return item};
+ const button=(el,label,fn)=>{const x=add(el,'button',label);x.type='button';x.onclick=fn;return x};
+ const display=title=>{
+  ui.replaceChildren();add(ui,'h2',title);
+  if(!ui.open)ui.showModal();
+  ui.scrollTop=0;
+ };
+ const close=()=>ui.close();
+ ui.addEventListener('close',()=>{if(!ui.open)ui.replaceChildren()});
+ const warn=msg=>{display('출력 이력 안내');add(ui,'p',msg);button(ui,'닫기',close)};
+ const id=()=>crypto.randomUUID();
+ function options(el,job,ticket,done){
+  const actions=add(el,'div','');actions.className='zChoices';
+  const error=add(el,'p','');error.setAttribute('role','alert');
+  for(const result of ['PDF 저장','인쇄','취소']){
+   button(actions,result,async()=>{
+    const buttons=actions.querySelectorAll('button');
+    buttons.forEach(x=>x.disabled=true);
+    try{await send({action:'printResult',key:id(),job,ticket,result});done(result)}
+    catch(err){error.textContent='결과를 저장하지 못했습니다. '+err.message;buttons.forEach(x=>x.disabled=false)}
+   })
+  }
+ }
+ async function history(before=0,append=false){
+  if(!append){
+   display(identity()===1?'전체 출력 이력':'내 출력 이력');
+   button(ui,'닫기',close);
+   add(ui,'p','한국 시간 · 결과는 출력자가 직접 확인합니다. 해시는 출력 대상 내용의 SHA-256 값입니다.');
+  }
+  const marker=add(ui,'p','불러오는 중…');
+  try{
+   const data=await read(before);
+   if(!marker.isConnected)return;
+   marker.remove();
+   if(!data.items.length&&!append)add(ui,'p','저장된 출력 요청이 없습니다.');
+   for(const x of data.items){
+    const block=add(ui,'div','');block.className='zRecord';
+    add(block,'strong','#'+x.id+'　'+x.title+' · '+x.targets.length+'건');
+    add(block,'p',x.actor+' · '+x.at.slice(0,19).replace('T',' ')+' · '+x.result+(x.confirmed?' ('+x.confirmed.slice(0,19).replace('T',' ')+')':''));
+    add(block,'p',[x.pid,x.filters].filter(Boolean).join(' / ')||'공통 문서');
+    const detail=add(block,'details','');add(detail,'summary','대상 번호와 내용 해시');
+    add(detail,'p',x.targets.join(', ')||'대상 없음');add(detail,'code',x.sha256);
+    if(x.uid===identity()&&!x.confirmed)options(block,x.id,undefined,()=>history());
+   }
+   if(data.more){const next=button(ui,'이전 기록 더 보기',()=>{next.remove();history(data.items.at(-1).id,true)})}
+  }catch(err){marker.textContent='조회 실패 · '+err.message}
+ }
+ function start(mode){
+  const {content,...meta}=snapshot(mode);
+  const ticket=meta.scope==='brief'?id():undefined;
+  const bytes=new TextEncoder().encode(JSON.stringify([meta,content]));
+  const pending=crypto.subtle.digest('SHA-256',bytes).then(digest=>{
+   const sha256=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
+   return send({...meta,action:'printStart',key:id(),ticket,sha256});
+  }).catch(error=>({error}));
+  current={pending,ticket,title:meta.title,actor:identity()};
+  return current;
+ }
+ async function finish(){
+  const job=current;if(!job)return;
+  current=null;clear();
+  const r=await job.pending;
+  if(job.actor!==identity())return;
+  if(r.error)return warn('출력 요청을 기록하지 못했습니다. '+r.error.message);
+  display('출력 결과를 선택해 주세요');
+  add(ui,'p','#'+r.job+' · '+job.title);
+  add(ui,'p','요청은 저장되었습니다. 출력 창에서 선택한 결과를 한 번만 확인해 주세요.');
+  options(ui,r.job,job.ticket,close);
+  button(ui,'확인하지 않고 닫기',close);
+ }
+ async function print(mode='tab'){
+  if(current||ui.open||!active())return;
+  document.body.setAttribute('aria-busy','true');
+  try{
+   const job=start(mode),r=await job.pending;
+   if(job!==current)return;
+   if(r.error)throw r.error;
+   window.print();
+  }catch(err){current=null;clear();warn('출력 준비 실패 · '+err.message)}
+  finally{document.body.removeAttribute('aria-busy')}
+ }
+ function keys(e){
+  if((e.metaKey||e.ctrlKey)&&!e.altKey&&e.key.toLowerCase()==='p'&&active()){
+   e.preventDefault();if(!e.repeat)print()
+  }
+ }
+ window.addEventListener('keydown',keys,true);
+ window.addEventListener('beforeprint',()=>{
+  if(!current&&active()&&!ui.open){
+   try{start('tab')}catch(err){clear();warn('출력 준비 실패 · '+err.message)}
+  }
+ });
+ window.addEventListener('afterprint',finish);
+ return {history,print,keys,reset(){current=null;clear();close()}};
+}
+
+
+const briefJournal=outputJournal({
+ active:()=>step===1&&!document.querySelector('dialog[open]'),identity:()=>0,
+ snapshot(){
+  const copy=$('sheet').cloneNode(true);
+  copy.querySelectorAll('button,.textTools,.hint,.previewFlag').forEach(x=>x.remove());
+  return {scope:'brief',role,pick,title:opportunities[pick].title,content:copy.textContent};
+ },
+ async send(d){
+  const r=await fetch('/research/api/print-brief',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d),cache:'no-store'});
+  const j=await r.json();if(!r.ok)throw Error(j.error||'잠시 후 다시 시도하세요.');return j
+ }
+});

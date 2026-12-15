@@ -204,7 +204,20 @@ html.loading main{visibility:hidden}
 }
 </style>
 <link rel="stylesheet" href="/research-entry.css?v=4dc2a6dbd13c">
-</head>
+<style id="outputStyle">dialog.zJournal{position:fixed;inset:0;margin:auto;width:min(570px,93vw);max-width:93vw;height:fit-content;max-height:85dvh;overflow:auto;padding:24px;border:1px solid #cfdbd4;border-radius:18px;background:#fffefa;color:#173f34;box-shadow:0 12px 52px #05271c33;font:14px/1.6 system-ui,sans-serif;box-sizing:border-box;text-align:left;overflow-wrap:anywhere}
+dialog.zJournal:not([open]){display:none!important}
+dialog.zJournal::backdrop{background:#071f1980}
+dialog.zJournal h2{font-size:20px;margin:0 0 12px;color:#123c2f}
+dialog.zJournal p{color:#35574c;margin:6px 0;font:inherit}
+dialog.zJournal button{display:inline-block;width:auto;margin:4px 6px 4px 0;border:1px solid #b1c8bb;border-radius:9px;background:white;color:#184b3b;padding:8px 14px;font:inherit;cursor:pointer}
+dialog.zJournal button:hover,dialog.zJournal .zChoices button:first-child{background:#164f3b;color:white}
+dialog.zJournal .zRecord{padding:16px 0;border-top:1px solid #dbe4dd}
+dialog.zJournal summary{cursor:pointer;color:#18664a}
+dialog.zJournal code{word-break:break-all;white-space:normal;font-size:12px}
+dialog.zJournal [role=alert]{color:#97381b}
+@media print{dialog.zJournal,dialog.zJournal::backdrop{display:none!important}}
+
+</style></head>
 <body>
 <div class="shell">
 <header class="lab"><div class="wrap bar">
@@ -268,6 +281,6 @@ html.loading main{visibility:hidden}
  </div>
  <div id="rgBody"></div>
 </dialog>
-<script src="/participate.js?v=72eab5ae7675"></script>
+<script src="/participate.js?v=541a6011659c"></script>
 <script src="/research-entry.js?v=d5429518ae8f"></script>
 </body></html>
