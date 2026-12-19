@@ -44,7 +44,9 @@ function submission(form,run){
   }finally{busy(false)}
  };
 }
-function login(ownerView=''){
+const lifeHash='#research-life';
+const labPath=life=>life?'/research/?view=patent':'/research/';
+function login(ownerView='',life=false){
  const owner=!!ownerView;
  render(owner?'대표 로그인':'연구진 로그인',owner?'이 Mac의 CONTROL 대표 계정으로 로그인하세요.':
    (local?'맥 검토용 연구진 계정으로 로그인하세요.':'승인받은 연구진 아이디와 비밀번호를 입력하세요.'),
@@ -54,6 +56,10 @@ function login(ownerView=''){
   '<div class="rgBottom"><span>'+(local?'이 Mac 전용':'교수·연구원 전용')+'</span>'+
   (owner?'<a href="/#research-login">연구진 로그인 →</a>':'<a href="/control/">대표 로그인 →</a>')+'</div>');
  const form=box.querySelector('form'),pass=form.elements.password,toggle=form.querySelector('.rgPassword button');
+ if(life){
+  box.querySelector('#rgInfo').textContent=(local?'맥 검토용 · ':'')+'특허 연구용 LIFE에 들어가려면 교수·연구원 계정으로 로그인하세요. 대표의 LIFE 열람 허용이 필요합니다.';
+  box.querySelector('.rgBottom a').href=local?'/control/':'/control/?view=patent';
+ }
  toggle.onclick=()=>{
   const reveal=pass.type==='password';
   pass.type=reveal?'text':'password';toggle.textContent=reveal?'숨기기':'보기';
@@ -67,7 +73,7 @@ function login(ownerView=''){
   try{result=await post('login',d)}
   finally{button.textContent='로그인'}
   pass.value='';
-  location.assign(owner&&result.owner?'/control/'+(ownerView==='owner'?'':'?view=research-'+ownerView):'/research/');
+  location.assign(owner&&result.owner?'/control/'+(ownerView==='owner'?'':'?view=research-'+ownerView):labPath(life));
  }
  submission(form,submit);
 
@@ -81,8 +87,8 @@ const choices={
  roles:['책임교수','연구교수','연구원','개발자'],
  catalog:['개인운동기록 · PSR','심박 회복과 피로','신체 기능과 운동 효과','인지·수면·정서','운동 지속성과 AI','호텔 웰니스']
 };
-function access(signup=false,token='',meta=choices,reviewCheck=null){
- login();
+function access(signup=false,token='',meta=choices,reviewCheck=null,life=false){
+ login('',life);
  const title=box.querySelector('h2'),info=box.querySelector('#rgInfo'),form=box.querySelector('#login'),foot=box.querySelector('.rgBottom');
  title.textContent='리서치 랩';title.className='rgScreenReader';
  title.insertAdjacentHTML('afterend',
@@ -174,9 +180,10 @@ function application(panel,token,meta,reviewCheck){
 async function enter(hash){
  if(working)return;
  const seq=++serial;
+ const life=hash===lifeHash;
  const invite=hash.startsWith('#research-invite=');
  const owner=local&&/^#research-(owner|approvals|invites)$/.test(hash)?hash.slice(10):'';
- if(hash)history.replaceState(history.state,'',location.pathname+location.search);
+ if(hash&&!life)history.replaceState(history.state,'',location.pathname+location.search);
  if(owner){login(owner);return}
  if(invite){
   render('초대 링크 확인','초대 정보를 확인하고 있습니다.');
@@ -189,12 +196,13 @@ async function enter(hash){
   return;
  }
  const signup=hash==='#research-signup';
- const staff=local?null:typeof checkStaffEntry==='function'?checkStaffEntry():request('/control/api/entry').catch(()=>null);
+ // A researcher shortcut must never silently substitute an active CONTROL account.
+ const staff=local||life?null:typeof checkStaffEntry==='function'?checkStaffEntry():request('/control/api/entry').catch(()=>null);
  let shown=false,interacted=false;
  function showForm(){
   if(shown||seq!==serial)return;
   shown=true;
-  access(signup,'',choices,signup?staff:null);
+  access(signup,'',choices,signup?staff:null,life);
   const touch=()=>{interacted=true};
   // Bind to this opening only. Do not replace a form once someone is using it.
   for(const node of box.querySelectorAll('[role=tablist],[role=tabpanel]')){
@@ -208,7 +216,7 @@ async function enter(hash){
  const timer=setTimeout(showForm,85);
  try{
   const member=await request('/research/api/entry').catch(()=>null);
-  let to=member?.signedIn?'/research/':'';
+  let to=member?.signedIn?labPath(life):'';
   if(!to&&!signup&&(await staff)?.labOwner)to=ownerScreen;
   if(seq!==serial||working||(shown&&!dialog.open))return;
   if(!to){showForm();return}
@@ -228,7 +236,11 @@ async function enter(hash){
 dialog.addEventListener('cancel',e=>{if(working)e.preventDefault()});
 // close can be queued behind the next opening. Never clear a newer dialog.
 // Each enter() invalidates older checks and each callback tests dialog.open.
-dialog.addEventListener('close',()=>{if(!dialog.open)box.replaceChildren()});
+dialog.addEventListener('close',()=>{
+ if(dialog.open)return;
+ box.replaceChildren();
+ if(location.hash===lifeHash)history.replaceState(history.state,'',location.pathname+location.search);
+});
 close.onclick=()=>dialog.close();
 document.querySelectorAll('a.goResearch').forEach(a=>{
  a.setAttribute('aria-haspopup','dialog');
