@@ -10,8 +10,22 @@
       "src": "^/(.*)$",
       "headers": {
         "X-Content-Type-Options": "nosniff",
-        "Referrer-Policy": "strict-origin-when-cross-origin",
+        "Referrer-Policy": "strict-origin-when-cross-origin"
+      },
+      "continue": true
+    },
+    {
+      "src": "^/(?!(?:research/(?:index\\.html)?|control/api/research/desk|(?:research/api|control/api/research)/book/patent-life-v13)$).*$",
+      "headers": {
         "Permissions-Policy": "camera=(), microphone=(), geolocation=()"
+      },
+      "continue": true
+    },
+    {
+      "src": "^/life-pose-01032/(?:vision_bundle\\.js|vision_wasm_internal\\.(?:js|wasm)|pose_landmarker_lite\\.task|NOTICE\\.txt|LICENSE\\.txt)$",
+      "headers": {
+        "Cache-Control": "public, max-age=604800, immutable",
+        "X-Robots-Tag": "noindex, nofollow"
       },
       "continue": true
     },
@@ -90,7 +104,7 @@
       "continue": true
     },
     {
-      "src": "^/(?!(?:home|research-entry)\\.(?:js|css)$|(?:chapters|participate)\\.js$|app\\.(?:css|js)$|(?:dawn|logo|icon|practices)\\.png$|locales/[a-zA-Z-]+\\.json$|partner/index\\.html$|api/(?:partner-lead-email|zenov)$).*$",
+      "src": "^/(?!life-pose-01032/(?:vision_bundle\\.js|vision_wasm_internal\\.(?:js|wasm)|pose_landmarker_lite\\.task|NOTICE\\.txt|LICENSE\\.txt)$|(?:home|research-entry)\\.(?:js|css)$|(?:chapters|participate)\\.js$|app\\.(?:css|js)$|(?:dawn|logo|icon|practices)\\.png$|locales/[a-zA-Z-]+\\.json$|partner/index\\.html$|api/(?:partner-lead-email|zenov)$).*$",
       "status": 404
     }
   ]
