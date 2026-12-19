@@ -45,8 +45,10 @@ function submission(form,run){
  };
 }
 const lifeHash='#research-life';
-const labPath=life=>life?'/research/?view=patent':'/research/';
-const ownerLife=local?'/control/':'/control/?view=patent';
+const demo=new URLSearchParams(location.search).get('demo');
+const lifeTarget=demo==='family'?'#family':demo==='light-tree'?'#play':'';
+const labPath=life=>life?'/research/?view=patent'+lifeTarget:'/research/';
+const ownerLife=local?'/control/':'/control/?view=patent'+lifeTarget;
 function login(ownerView='',life=false){
  const owner=!!ownerView;
  render(owner?'대표 로그인':'연구진 로그인',owner?'이 Mac의 CONTROL 대표 계정으로 로그인하세요.':
@@ -204,7 +206,7 @@ async function enter(hash,fromMenu=false){
  }
  const signup=hash==='#research-signup';
  // Keep the professor login link research-only. The home menus support either role.
- const staff=local||(life&&!fromMenu)?null:Promise.resolve().then(()=>
+ const staff=local||(life&&!fromMenu&&!lifeTarget)?null:Promise.resolve().then(()=>
   typeof checkStaffEntry==='function'?checkStaffEntry():request('/control/api/entry')).catch(()=>null);
  let shown=false,interacted=false;
  function showForm(){
@@ -224,7 +226,7 @@ async function enter(hash,fromMenu=false){
  const timer=setTimeout(showForm,85);
  try{
   const member=await request('/research/api/entry').catch(()=>null);
-  if(life&&fromMenu&&member?.signedIn&&(await staff)?.labOwner){
+  if(life&&(fromMenu||lifeTarget)&&member?.signedIn&&(await staff)?.labOwner){
    if(seq!==serial||working||interacted||!dialog.open)return;
    render('특허 연구용 LIFE','두 계정이 로그인되어 있습니다. 사용할 계정을 선택하세요.',
     '<a class="rgGo rgReview" href="'+ownerLife+'">대표 관리자로 열기 →</a>'+
@@ -233,7 +235,7 @@ async function enter(hash,fromMenu=false){
   }
   let to=member?.signedIn?labPath(life):'';
   if(!to&&!signup&&(!life||member?.signedIn===false)&&(await staff)?.labOwner)
-   to=ownerScreen+(life?'?view=patent':'');
+   to=ownerScreen+(life?'?view=patent'+lifeTarget:'');
   if(seq!==serial||working||(shown&&!dialog.open))return;
   if(!to){showForm();return}
   if(interacted){
