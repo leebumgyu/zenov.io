@@ -46,6 +46,7 @@ function submission(form,run){
 }
 const lifeHash='#research-life';
 const labPath=life=>life?'/research/?view=patent':'/research/';
+const ownerLife=local?'/control/':'/control/?view=patent';
 function login(ownerView='',life=false){
  const owner=!!ownerView;
  render(owner?'대표 로그인':'연구진 로그인',owner?'이 Mac의 CONTROL 대표 계정으로 로그인하세요.':
@@ -57,8 +58,8 @@ function login(ownerView='',life=false){
   (owner?'<a href="/#research-login">연구진 로그인 →</a>':'<a href="/control/">대표 로그인 →</a>')+'</div>');
  const form=box.querySelector('form'),pass=form.elements.password,toggle=form.querySelector('.rgPassword button');
  if(life){
-  box.querySelector('#rgInfo').textContent=(local?'맥 검토용 · ':'')+'특허 연구용 LIFE에 들어가려면 교수·연구원 계정으로 로그인하세요. 대표의 LIFE 열람 허용이 필요합니다.';
-  box.querySelector('.rgBottom a').href=local?'/control/':'/control/?view=patent';
+  box.querySelector('#rgInfo').textContent=(local?'맥 검토용 · ':'')+'특허 연구용 LIFE 열람을 허용받은 교수·연구원 계정으로 로그인하세요.';
+  box.querySelector('.rgBottom a').href=ownerLife;
  }
  toggle.onclick=()=>{
   const reveal=pass.type==='password';
@@ -99,7 +100,13 @@ function access(signup=false,token='',meta=choices,reviewCheck=null,life=false){
   '<div id="rgSignUpPanel" role="tabpanel" aria-labelledby="rgSignUp" hidden></div>');
  const [signIn,signUp]=box.querySelectorAll('[role=tabpanel]');
  const tabs=[...box.querySelectorAll('[role=tab]')];
- signIn.append(info,form,foot);
+ if(life){
+  foot.classList.add('rgLifeOwner');
+  foot.querySelector('span').textContent='특허 연구용 LIFE';
+  foot.querySelector('a').textContent='대표 관리자 로그인 →';
+  title.after(foot);
+  signIn.append(info,form);
+ }else signIn.append(info,form,foot);
  function select(i,focus){
   if(working)return;
   if(i&&!signUp.firstChild)application(signUp,token,meta,reviewCheck);
@@ -197,7 +204,8 @@ async function enter(hash,fromMenu=false){
  }
  const signup=hash==='#research-signup';
  // Keep the professor login link research-only. The home menus support either role.
- const staff=local||(life&&!fromMenu)?null:typeof checkStaffEntry==='function'?checkStaffEntry():request('/control/api/entry').catch(()=>null);
+ const staff=local||(life&&!fromMenu)?null:Promise.resolve().then(()=>
+  typeof checkStaffEntry==='function'?checkStaffEntry():request('/control/api/entry')).catch(()=>null);
  let shown=false,interacted=false;
  function showForm(){
   if(shown||seq!==serial)return;
@@ -205,17 +213,24 @@ async function enter(hash,fromMenu=false){
   access(signup,'',choices,signup?staff:null,life);
   const touch=()=>{interacted=true};
   // Bind to this opening only. Do not replace a form once someone is using it.
-  for(const node of box.querySelectorAll('[role=tablist],[role=tabpanel]')){
+  for(const node of box.querySelectorAll('[role=tablist],[role=tabpanel],.rgLifeOwner')){
    for(const type of ['input','keydown','pointerdown','click','submit'])
     node.addEventListener(type,touch,{capture:true,once:true});
   }
  }
  // Give fast redirects a single short head start. The public forms themselves
  // never depend on a network response. Access to the lab is checked server-side.
- if(signup||dialog.open)showForm();
+ if(life||signup||dialog.open)showForm();
  const timer=setTimeout(showForm,85);
  try{
   const member=await request('/research/api/entry').catch(()=>null);
+  if(life&&fromMenu&&member?.signedIn&&(await staff)?.labOwner){
+   if(seq!==serial||working||interacted||!dialog.open)return;
+   render('특허 연구용 LIFE','두 계정이 로그인되어 있습니다. 사용할 계정을 선택하세요.',
+    '<a class="rgGo rgReview" href="'+ownerLife+'">대표 관리자로 열기 →</a>'+
+    '<a class="rgGo rgReview" href="'+labPath(true)+'">교수·연구원으로 열기 →</a>');
+   return;
+  }
   let to=member?.signedIn?labPath(life):'';
   if(!to&&!signup&&(!life||member?.signedIn===false)&&(await staff)?.labOwner)
    to=ownerScreen+(life?'?view=patent':'');
@@ -247,7 +262,9 @@ document.querySelectorAll('a.goResearch,a.goPatent').forEach(a=>{
  a.setAttribute('aria-haspopup','dialog');
  a.addEventListener('click',e=>{
   if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
-  e.preventDefault();enter(a.classList.contains('goPatent')?lifeHash:'',true);
+  e.preventDefault();
+  const isLife=a.classList.contains('goPatent');
+  enter(isLife?lifeHash:'',true).catch(()=>{if(isLife&&!dialog.open)location.assign(ownerLife)});
  });
 });
 function route(){if(location.hash.startsWith('#research-'))enter(location.hash)}

@@ -28,6 +28,10 @@ body:has(#researchGate[open]){overflow:hidden}
 #rgBody .rgBottom{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border-top:1px solid var(--edge);padding-top:14px;margin-top:20px;font-size:13px;color:#50665c}
 #rgBody .rgBottom a,#rgBody .rgFile{color:var(--ink);font-weight:650}
 #rgBody .rgBottom a:hover,#rgBody .rgFile:hover{text-decoration:underline}
+#rgBody .rgBottom.rgLifeOwner{border:0;margin:0 0 17px;padding:0;gap:8px}
+#rgBody .rgLifeOwner span{font-size:17px;color:var(--ink);font-weight:750}
+#rgBody .rgLifeOwner a{display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;padding:10px;color:#12392d;background:#f3d391;border:1px solid #d7ad62;border-radius:11px;font-size:16px}
+#rgBody .rgLifeOwner a:hover{background:#f9deaa}
 #rgBody .rgFile{display:block;margin:14px auto 0;font-size:14px}
 #rgBody .rgError:not(:empty){margin-top:12px;font-size:14px;color:#982b1a}
 #rgBody .rgPassword{position:relative}
