@@ -177,7 +177,7 @@ function application(panel,token,meta,reviewCheck){
   }finally{submit.textContent='회원가입 신청'}
  });
 }
-async function enter(hash){
+async function enter(hash,fromMenu=false){
  if(working)return;
  const seq=++serial;
  const life=hash===lifeHash;
@@ -196,8 +196,8 @@ async function enter(hash){
   return;
  }
  const signup=hash==='#research-signup';
- // A researcher shortcut must never silently substitute an active CONTROL account.
- const staff=local||life?null:typeof checkStaffEntry==='function'?checkStaffEntry():request('/control/api/entry').catch(()=>null);
+ // Keep the professor login link research-only. The home menus support either role.
+ const staff=local||(life&&!fromMenu)?null:typeof checkStaffEntry==='function'?checkStaffEntry():request('/control/api/entry').catch(()=>null);
  let shown=false,interacted=false;
  function showForm(){
   if(shown||seq!==serial)return;
@@ -217,19 +217,20 @@ async function enter(hash){
  try{
   const member=await request('/research/api/entry').catch(()=>null);
   let to=member?.signedIn?labPath(life):'';
-  if(!to&&!signup&&(await staff)?.labOwner)to=ownerScreen;
+  if(!to&&!signup&&(!life||member?.signedIn===false)&&(await staff)?.labOwner)
+   to=ownerScreen+(life?'?view=patent':'');
   if(seq!==serial||working||(shown&&!dialog.open))return;
   if(!to){showForm();return}
   if(interacted){
    const note=document.createElement('p'),link=document.createElement('a');
    note.className='rgWhere';note.setAttribute('role','status');
-   link.href=to;link.textContent='연구실로 이동 →';
+   link.href=to;link.textContent=life?'특허 연구용 LIFE 열기 →':'연구실로 이동 →';
    note.append('이미 로그인되어 있습니다. ',link);
    box.querySelector('[role=tablist]')?.after(note);
   }else if(signup){
    render('연구진 계정으로 로그인 중입니다','다른 계정을 신청하려면 현재 연구실에서 로그아웃한 뒤 회원가입을 열거나 시크릿 창에서 이 링크를 여세요.',
     '<a class="rgGo rgReview" href="/research/">연구실로 이동</a>');
-  }else if(hash)location.replace(to);
+  }else if(hash&&!fromMenu)location.replace(to);
   else location.assign(to);
  }finally{clearTimeout(timer)}
 }
@@ -242,11 +243,11 @@ dialog.addEventListener('close',()=>{
  if(location.hash===lifeHash)history.replaceState(history.state,'',location.pathname+location.search);
 });
 close.onclick=()=>dialog.close();
-document.querySelectorAll('a.goResearch').forEach(a=>{
+document.querySelectorAll('a.goResearch,a.goPatent').forEach(a=>{
  a.setAttribute('aria-haspopup','dialog');
  a.addEventListener('click',e=>{
   if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
-  e.preventDefault();enter('');
+  e.preventDefault();enter(a.classList.contains('goPatent')?lifeHash:'',true);
  });
 });
 function route(){if(location.hash.startsWith('#research-'))enter(location.hash)}
