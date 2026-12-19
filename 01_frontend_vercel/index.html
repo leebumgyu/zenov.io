@@ -178,28 +178,41 @@ html.loading main{visibility:hidden}
 
 .bar :is(#reset,.stage button,.actions a){white-space:nowrap}
 .actions .goResearch{gap:0;white-space:nowrap}
-.actions .goPatent{color:#17553f;font-weight:650}
+.actions .goPatent,.footLinks .goPatent{
+ background:#f3d391;color:#12392d;border:1px solid #d7ad62;border-radius:10px;justify-content:center;
+ font-weight:740;padding:6px 13px;gap:7px;line-height:1.25
+}
+.actions .goPatent::before,.footLinks .goPatent::before{
+ content:"";display:inline-block;box-sizing:border-box;width:15px;height:11px;margin-right:3px;flex:none;
+ border:1.5px solid currentColor;border-radius:2px;box-shadow:-2px -4px 0 -2px currentColor
+}
+.actions .goPatent:hover,.footLinks .goPatent:hover{background:#f9deaa;border-color:#b88d45}
+#patent-life:target{outline:3px solid #1e6048;outline-offset:3px}
 .bar .actions :is(a:first-child,.goPatent){gap:.24em}
 .footLinks{flex-shrink:0}
 .footLinks a{display:inline-flex;align-items:center;min-height:36px;margin:0}
 .footLinks .goResearch{gap:3px}
 .goResearch .divider{white-space:pre}
-@media(max-width:1150px){
+@media(max-width:1230px){
  .stage button span{display:none}
  .actions{gap:16px}
 }
-@media(min-width:801px) and (max-width:1010px){
+@media(max-width:1100px){
+ .actions .goPatent,.footLinks .goPatent{padding-inline:9px}
+ .footLinks{gap:12px}
+}
+@media(min-width:801px) and (max-width:1050px){
  .bar{gap:8px}.bar #reset,.actions,.stage button{font-size:13px}
  .stage{gap:2px}.stage button{padding-inline:8px}.actions{gap:12px}.actions .goControl{padding-inline:11px}
 }
-@media(min-width:801px) and (max-width:905px){
+@media(min-width:801px) and (max-width:958px){
  .bar #reset span{display:none}
  .bar #reset{min-width:30px;min-height:40px}
  .actions .goResearch{flex-direction:column;justify-content:center;line-height:1.25;gap:2px}
  .goResearch .divider{display:none}
  .goResearch [lang=en]{font-size:11px;color:#476254}
 }
-@media(max-width:620px){
+@media(max-width:686px){
  .bar #reset{min-height:40px;min-width:32px}
  .bar #reset span{display:none}
  .bar #reset svg{display:block;width:19px}
@@ -208,11 +221,14 @@ html.loading main{visibility:hidden}
  .goResearch .divider{display:none}
  .goResearch [lang=en]{font-size:11px;color:#476254}
 }
-@media(max-width:540px){
+@media(max-width:580px){
+ .actions .goPatent:before{display:none}
+ .footLinks .goPatent{justify-self:start}
  .footLinks{display:grid;grid-template-columns:1.3fr 1fr;gap:0 10px;width:100%;padding-top:4px}
  .footLinks a{min-height:38px}
 }
-@media(max-width:440px){
+@media(max-width:478px){
+ .actions .goPatent{padding:4px 8px}
  .bar .actions .goControl{padding-inline:10px}
  .bar .actions .goControl svg{display:none}
  .bar .actions{gap:5px}
@@ -221,7 +237,9 @@ html.loading main{visibility:hidden}
 }
 @media(max-width:370px){
  .bar .actions{gap:5px;font-size:12px}
- .bar #reset{min-width:26px}
+ .bar #reset{min-width:22px}
+ .actions .goPatent{padding-inline:5px}
+ .footLinks .goPatent{padding-inline:7px;gap:3px}
  .bar .actions .goControl{padding-inline:10px}
  .bar .goControl svg{display:none}
  .footLinks{font-size:12px;gap:0 7px}
@@ -247,7 +265,7 @@ dialog.zJournal [role=alert]{color:#97381b}
 <header class="lab"><div class="wrap bar">
 <button type="button" id="reset" aria-label="처음부터" title="처음부터"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v6h6M3 11a9 9 0 1 1 2 7"/></svg><span>처음부터</span></button>
 <nav class="stage" aria-label="참여 단계" id="stage"></nav>
-<nav class="actions" aria-label="회원 서비스"><a href="/customer/">고객용 <span lang="en">LIFE</span></a><a class="goResearch" href="/research/"><span>리서치 랩<span class="divider"> · </span></span><span lang="en">Research Lab</span></a><a class="goPatent" href="/#research-life">특허 연구용 <span lang="en">LIFE</span></a><a class="goControl" href="/control/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h16v10H4zM7 11V7a5 5 0 0 1 10 0v4M12 15v2"/></svg>직원 로그인</a></nav>
+<nav class="actions" aria-label="회원 서비스"><a href="/customer/">고객용 <span lang="en">LIFE</span></a><a class="goResearch" href="/research/"><span>리서치 랩<span class="divider"> · </span></span><span lang="en">Research Lab</span></a><a class="goPatent" href="/#research-life" translate="no" id="patent-life">특허 연구용 <span lang="en">LIFE</span></a><a class="goControl" href="/control/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h16v10H4zM7 11V7a5 5 0 0 1 10 0v4M12 15v2"/></svg>직원 로그인</a></nav>
 </div></header>
 <main><div class="layout">
 <div class="left">
@@ -270,7 +288,7 @@ dialog.zJournal [role=alert]{color:#97381b}
 </div>
 <div class="right"><div class="sheet" tabindex="-1" id="sheet"><noscript>참여 제안서를 만들려면 자바스크립트를 켜 주세요. <a href="/control/">직원 로그인</a> · <a href="/customer/">고객용 LIFE</a></noscript></div></div>
 </div></main>
-<footer><div class="wrap"><span>제안서의 기관과 일정은 예시입니다. 실제 참여 범위는 담당자와 협의해 정합니다.</span><nav class="footLinks" aria-label="관련 페이지"><a class="goResearch" href="/research/">리서치 랩 · <span lang="en">Research Lab</span></a><a class="goPatent" href="/#research-life">특허 연구용 LIFE</a><a href="/customer/">고객용 LIFE</a><a href="/customer/#signup">고객 회원가입</a></nav></div></footer>
+<footer><div class="wrap"><span>제안서의 기관과 일정은 예시입니다. 실제 참여 범위는 담당자와 협의해 정합니다.</span><nav class="footLinks" aria-label="관련 페이지"><a class="goResearch" href="/research/">리서치 랩 · <span lang="en">Research Lab</span></a><a class="goPatent" href="/#research-life" translate="no">특허 연구용 LIFE</a><a href="/customer/">고객용 LIFE</a><a href="/customer/#signup">고객 회원가입</a></nav></div></footer>
 </div>
 <dialog id="submitBox" aria-labelledby="formTitle">
  <div class="row"><span class="eyebrow">ZENOV &nbsp; / &nbsp; 함께하기</span><button type="button" aria-label="닫기" id="closeBox">×</button></div>
@@ -305,6 +323,6 @@ dialog.zJournal [role=alert]{color:#97381b}
  </div>
  <div id="rgBody"></div>
 </dialog>
-<script src="/participate.js?v=541a6011659c"></script>
+<script src="/participate.js?v=1cd628c8039d"></script>
 <script src="/research-entry.js?v=4a6a4089d479"></script>
 </body></html>

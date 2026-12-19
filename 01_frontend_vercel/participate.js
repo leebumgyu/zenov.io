@@ -14,15 +14,22 @@ function checkStaffEntry(){
 if(memberLink){
  root.classList.add('loading');
  location.replace('/customer/'+(legacy?'?enter=life':'')+location.hash);
-} else if(!location.hash.startsWith('#research-')) {
+} else if(!location.hash.startsWith('#research-') && new URLSearchParams(location.search).get('view')!=='research-menu') {
  // The public homepage is usable while the signed-in staff shortcut resolves.
  let active=true;
  const interact=()=>{active=false};
  for(const event of ['pointerdown','keydown','click','hashchange','pagehide']){
   window.addEventListener(event,interact,{once:true,capture:true});
  }
- checkStaffEntry().then(result=>{
-  if(result?.signedIn&&active&&!document.querySelector('dialog[open]'))location.replace('/control/');
+ checkStaffEntry().then(async result=>{
+  if(!result?.signedIn||!active)return;
+  // A browser can have separate staff and researcher sessions. Keep the
+  // home menus available when both are active, so the user picks the role.
+  try{
+   const r=await fetch('/research/api/entry',{cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout(4000)});
+   if(!r.ok||(await r.json()).signedIn!==false)return;
+   if(active&&!document.querySelector('dialog[open]'))location.replace('/control/');
+  }catch{ /* Leave the public menu available when session status is unknown. */ }
  });
  window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()});
 }
